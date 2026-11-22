@@ -354,9 +354,7 @@ def save_otps(otps_params_list):
             set_otps_df = set_otps_df.drop(idx)
 
     # Building kept OTPs data per Hash_ID
-    hash_otps_history_df = hash_id_df.merge(set_otps_df,
-                                            how='inner',
-                                            on=pub_id_col)
+    hash_otps_history_df = hash_id_df.merge(set_otps_df, how='inner', on=pub_id_col, validate="m:m")
     hash_otps_history_df = hash_otps_history_df.drop(columns=[pub_id_col, author_col, doi_col])
     hash_otps_history_df = hash_otps_history_df.rename(columns={data_otp_col:otp_col})
 
@@ -720,10 +718,10 @@ def _set_saved_lab_otps(org_tup, otps_history_tup, use_otps_cols_dic,
     dpt_attributs_dict = org_tup[2]
 
     # Setting departments list
-    dpt_list = list(dpt_attributs_dict.keys())
+    dpt_list = sorted(dpt_attributs_dict.keys())
 
     # Setting the already attributed OTPs for each department
-    for dpt in sorted(dpt_list):
+    for dpt in dpt_list:
         # Setting the full path of the XLSX file for the 'dpt' department
         dpt_otp_file_name = f'{otp_file_base}_{dpt}.xlsx'
         dpt_otp_file_name_path = otp_folder_path / Path(dpt_otp_file_name)
@@ -841,10 +839,10 @@ def _set_saved_dept_otps(org_tup, otps_history_tup, use_otps_cols_dic,
     dpt_attributs_dict = org_tup[2]
 
     # Setting departments list
-    dpt_list = list(dpt_attributs_dict.keys())
+    dpt_list = sorted(dpt_attributs_dict.keys())
 
     # Setting the already attributed OTPs for each department
-    for dpt in sorted(dpt_list):
+    for dpt in dpt_list:
         # Setting the full path of the XLSX file for the 'dpt' department
         dpt_otp_file_name = f'{otp_file_base}_{dpt}.xlsx'
         dpt_otp_file_name_path = otp_folder_path / Path(dpt_otp_file_name)
@@ -902,34 +900,27 @@ def _get_otps_history(get_hist_file_params_list, use_otps_cols_dic):
     hash_id_df = pd.read_excel(hash_id_file_path)
 
     # Getting the kept OTPs dataframe by hash_id
-    hash_otp_history_df = pd.read_excel(kept_otps_file_path,
-                                        sheet_name=hash_otp_sheet)
-    hash_otp_history_df.drop_duplicates(subset=hash_id_col, keep='first',
-                                        inplace=True)
+    hash_otp_history_df = pd.read_excel(kept_otps_file_path, sheet_name=hash_otp_sheet)
+    hash_otp_history_df = hash_otp_history_df.drop_duplicates(subset=hash_id_col, keep='first')
 
     # Building data of pub_id and OTPs to set related to hash_id
-    pub_id_otp_to_set_df = pd.merge(hash_id_df,
-                                    hash_otp_history_df,
-                                    how='inner',
-                                    on=hash_id_col)
+    pub_id_otp_to_set_df = hash_id_df.merge(hash_otp_history_df, how='inner', on=hash_id_col, validate="m:m")
 
     pub_id_otp_to_set_df = pub_id_otp_to_set_df.astype(str)
     pub_id_otp_to_set_df = pub_id_otp_to_set_df.drop(columns=[hash_id_col])
-    pub_id_to_check_list = [str(row[pub_id_col]) for _,row
-                            in pub_id_otp_to_set_df.iterrows()]
-    otp_to_set_list = [str(row[otp_col]) for _,row
-                       in pub_id_otp_to_set_df.iterrows()]
+    pub_id_to_check_list = [str(row[pub_id_col]) for _,row in pub_id_otp_to_set_df.iterrows()]
+    otp_to_set_list = [str(row[otp_col]) for _,row in pub_id_otp_to_set_df.iterrows()]
 
     # Getting the kept OTPs data by DOI and first author as stored by previous data treatments
     init_doi_otp_history_df = pd.read_excel(kept_otps_file_path, sheet_name=doi_otp_sheet)
 
     # Dropping duplicates from history of otps' attribution for unknown DOIs
     unknown_doi_otp_history_df = init_doi_otp_history_df[init_doi_otp_history_df[doi_col]==bm_pg.UNKNOWN].copy()
-    unknown_doi_otp_history_df.drop_duplicates(subset=[author_col, doi_col], keep='first', inplace=True)
+    unknown_doi_otp_history_df = unknown_doi_otp_history_df.drop_duplicates(subset=[author_col, doi_col], keep='first')
 
     # Dropping duplicates from history of otps' attribution for known DOIs
     known_doi_otp_history_df = init_doi_otp_history_df[init_doi_otp_history_df[doi_col]!=bm_pg.UNKNOWN].copy()
-    known_doi_otp_history_df.drop_duplicates(subset=[doi_col], keep='first', inplace=True)
+    known_doi_otp_history_df = known_doi_otp_history_df.drop_duplicates(subset=[doi_col], keep='first')
 
     # Setting data of clean history of OTPs' attribution
     doi_otp_history_df = pd.concat([known_doi_otp_history_df, unknown_doi_otp_history_df])
@@ -984,14 +975,12 @@ def set_saved_otps(saved_otps_params, lab_otps_dict):
     kept_otps_file_path = file_params_tup[3]
 
     if kept_otps_file_path.is_file():
-        otps_history_tup = _get_otps_history(get_hist_file_params_list,
-                                             use_otps_cols_dic)
+        otps_history_tup = _get_otps_history(get_hist_file_params_list, use_otps_cols_dic)
         if lab_otps_dict:
             _set_saved_lab_otps(org_tup, otps_history_tup, use_otps_cols_dic,
                                 set_hist_file_params_list, lab_otps_dict)
         else:
-            _set_saved_dept_otps(org_tup, otps_history_tup, use_otps_cols_dic,
-                                 set_hist_file_params_list)
+            _set_saved_dept_otps(org_tup, otps_history_tup, use_otps_cols_dic, set_hist_file_params_list)
 
         step_txt = f"{bm_pg.TAB}- Already attributed OTPs used"
     else:

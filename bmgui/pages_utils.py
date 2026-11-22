@@ -14,6 +14,7 @@ __all__ = ['set_data_select_widgets',
 # Standard library imports
 import tkinter as tk
 from functools import partial
+from itertools import chain as itt_chain
 from tkinter import font as tkFont
 from tkinter import messagebox
 from tkinter import ttk
@@ -133,7 +134,7 @@ def set_steps_widgets_param(self, master, parse=False):
         self.step_button_dpos_tup = bm_gu.set_pos_tup_px(master, bm_gg.STEP_BUT_DPOS_DICT[self.page_key])
         # Setting parameters of help buttons for all page steps
         dpos_ref_tup = bm_gu.set_pos_tup_px(master, bm_gg.HELP_BUT_DPOS_TUP['other'])
-        help_dpos_ref_tup_list = sum([[dpos_ref_tup] * steps_number], [])
+        help_dpos_ref_tup_list = list(itt_chain([dpos_ref_tup] * steps_number))
     self.help_button_params = (self.step_font_size_tup, help_dpos_ref_tup_list)
 
 

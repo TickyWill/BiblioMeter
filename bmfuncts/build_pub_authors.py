@@ -710,14 +710,14 @@ def _enhance_input_data(parsing_dfs_list, enhance_params,
     fullname_col = bm_auth_names_list[0]
     full_authors_cols_list = [pub_id_col, co_auth_col, fullname_col, authors_list_col]
     pub_authors_df = _build_authors_full_list(authors_df, full_authors_cols_list, print_params)
-    enhanced_articles_df =  articles_df.merge(pub_authors_df, how='right', on=pub_id_col)
+    enhanced_articles_df =  articles_df.merge(pub_authors_df, how='right', on=pub_id_col, validate="m:m")
     if progress_callback:
         progress_callback(final_progress_state)
 
     # Combining name of author to author ID with affiliation by publication ID
     merge_cols = [pub_id_col, auth_idx_col]
     authaddr_auth_df = authaddr_df.merge(authors_df, how='inner', left_on=merge_cols,
-                                         right_on=merge_cols)
+                                         right_on=merge_cols, validate="m:m")
     enhanced_dfs_list = [enhanced_articles_df, authaddr_auth_df]
     if progress_callback:
         progress_callback(final_progress_state)
@@ -919,7 +919,8 @@ def _select_institute_auth_pub_data(enhanced_dfs_list, merge_params, merge_cols,
     # Associating each publication (including its complementary info) with each of its Institute's authors
     # The resulting data contains a row for each Institute's author with the corresponding publication info
     institute_merged_df = authaddr_auth_df[filt_auth_affil].merge(enhanced_articles_df, how='left',
-                                                                  left_on=[pub_id_col], right_on=[pub_id_col])
+                                                                  left_on=[pub_id_col], right_on=[pub_id_col],
+                                                                  validate="m:m")
     print_step_text(f"{bm_pg.TAB*2}- Publication's data selected for Institute's authors",
                     print_params, prev_txt_len=txt_len)
 

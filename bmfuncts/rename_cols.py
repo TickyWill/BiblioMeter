@@ -9,6 +9,8 @@ __all__ = ['build_col_conversion_dic',
            'set_col_attr',
           ]
 
+# Standard Library imports
+from itertools import chain as itt_chain
 
 # local imports
 import bmfuncts.employees_globals as bm_eg
@@ -31,6 +33,8 @@ def build_col_conversion_dic(institute, org_tup):
         employees information with the publications list with one \
         row per Institute's author, \
         dict for renaming the columns of all the results dataframes).
+    Notes:
+        ToDo: Lines 71 to 121 values to be partially set in pub_globals.
     """
 
     # Setting institute's parameters
@@ -38,82 +42,83 @@ def build_col_conversion_dic(institute, org_tup):
     dpt_col_list = list(col_names_dpt.values())
     inst_col_list = org_tup[4]
 
-    init_orphan_col_list = sum([[bm_pg.COL_HASH['hash_id']],
-                                bm_pg.COL_NAMES['auth_inst'][:5],
-                                inst_col_list,
-                                [bm_pg.COL_NAMES['authors'][2]],
-                                bm_pg.COL_NAMES['articles'][1:11],
-                                [bm_pg.COL_NAMES_ADD['corpus_year']],
-                                [bm_pg.COL_NAMES_ADD['full_name'],
-                                 bm_pg.COL_NAMES_ADD['last_name'],
-                                 bm_pg.COL_NAMES_ADD['first_name']]], [])
+    init_orphan_col_list = list(itt_chain([bm_pg.COL_HASH['hash_id']],
+                                          bm_pg.COL_NAMES['auth_inst'][:5],
+                                          inst_col_list,
+                                          [bm_pg.COL_NAMES['authors'][2]],
+                                          bm_pg.COL_NAMES['articles'][1:11],
+                                          [bm_pg.COL_NAMES_ADD['corpus_year']],
+                                          [bm_pg.COL_NAMES_ADD['full_name'],
+                                           bm_pg.COL_NAMES_ADD['last_name'],
+                                           bm_pg.COL_NAMES_ADD['first_name']]))
 
-    init_merge_col_list = sum([init_orphan_col_list,
-                               [bm_pg.COL_NAMES_ADD['homonym']],
-                               list(bm_eg.EMPLOYEES_USEFUL_COLS.values()),
-                               list(bm_eg.EMPLOYEES_ADD_COLS.values()),
-                               [bm_pg.COL_NAMES_ADD['author_type'],
-                                bm_pg.COL_NAMES_ADD['liste biblio']]], [])
+    init_merge_col_list = list(itt_chain(init_orphan_col_list,
+                                         [bm_pg.COL_NAMES_ADD['homonym']],
+                                         list(bm_eg.EMPLOYEES_USEFUL_COLS.values()),
+                                         list(bm_eg.EMPLOYEES_ADD_COLS.values()),
+                                         [bm_pg.COL_NAMES_ADD['author_type'],
+                                          bm_pg.COL_NAMES_ADD['liste biblio']]))
 
-    init_bm_col_list = sum([init_merge_col_list,
-                            [bm_pg.COL_NAMES_ADD['nom prénom liste'],
-                             bm_pg.COL_NAMES_ADD['liste auteurs'],
-                             bm_pg.COL_NAMES_ADD['nom prénom'] + institute],
-                            [bm_pg.COL_NAMES_ADD['list OTP'],
-                             bm_pg.COL_NAMES_ADD['IF en cours'],
-                             bm_pg.COL_NAMES_ADD['IF année publi']],
-                            dpt_col_list], [])
+    init_bm_col_list = list(itt_chain(init_merge_col_list,
+                                      [bm_pg.COL_NAMES_ADD['nom prénom liste'],
+                                       bm_pg.COL_NAMES_ADD['liste auteurs'],
+                                       bm_pg.COL_NAMES_ADD['nom prénom'] + institute],
+                                      [bm_pg.COL_NAMES_ADD['list OTP'],
+                                       bm_pg.COL_NAMES_ADD['IF en cours'],
+                                       bm_pg.COL_NAMES_ADD['IF année publi']],
+                                      dpt_col_list))
 
-    final_bm_col_list = sum([["Hash_id",
-                              "Pub_id",
-                              "Auteur_id",
-                              "Adresse",
-                              "Pays",
-                              "Affiliations"],
-                             inst_col_list,
-                             ["Co_auteur " + institute,
-                              "Premier auteur",
-                              "Année de publication finale",
-                              "Journal",
-                              "Volume",
-                              "Page",
-                              "DOI",
-                              "Type du document",
-                              "Langue",
-                              "Titre",
-                              "ISSN",
-                              "Année de première publication"],
-                             [bm_pg.COL_NAMES_ADD['full_name'],
-                              bm_pg.COL_NAMES_ADD['last_name'],
-                              bm_pg.COL_NAMES_ADD['first_name']],
-                             ["Homonymes",
-                              "Matricule",
-                              "Nom",
-                              "Prénom",
-                              "Genre",
-                              "Nationalité",
-                              "Catégorie de salarié",
-                              "Statut de salarié",
-                              "Qualification classement",
-                              "Date début contrat",
-                              "Date dernière entrée",
-                              "Date de fin de contrat",
-                              "Dept",
-                              "Serv",
-                              "Labo",
-                              "Affiliation",
-                              "Date de naissance",
-                              "Tranche d'age (5 ans)"],
-                             list(bm_eg.EMPLOYEES_ADD_COLS.values()),
-                             [bm_pg.COL_NAMES_ADD['author_type'],
-                              bm_pg.COL_NAMES_ADD['liste biblio'],
-                              bm_pg.COL_NAMES_ADD['nom prénom liste'],
-                              bm_pg.COL_NAMES_ADD['liste auteurs'],
-                              bm_pg.COL_NAMES_ADD['nom prénom'] + institute],
-                             [bm_pg.COL_NAMES_ADD['list OTP'],
-                              bm_pg.COL_NAMES_ADD['IF en cours'],
-                              bm_pg.COL_NAMES_ADD['IF année publi']],
-                             dpt_col_list], [])
+    # Lines 71 to 121 values to be partially set in pub_globals
+    final_bm_col_list = list(itt_chain(["Hash_id",
+                                        "Pub_id",
+                                        "Auteur_id",
+                                        "Adresse",
+                                        "Pays",
+                                        "Affiliations"],
+                                       inst_col_list,
+                                       ["Co_auteur " + institute,
+                                        "Premier auteur",
+                                        "Année de publication finale",
+                                        "Journal",
+                                        "Volume",
+                                        "Page",
+                                        "DOI",
+                                        "Type du document",
+                                        "Langue",
+                                        "Titre",
+                                        "ISSN",
+                                        "Année de première publication"],
+                                       [bm_pg.COL_NAMES_ADD['full_name'],
+                                        bm_pg.COL_NAMES_ADD['last_name'],
+                                        bm_pg.COL_NAMES_ADD['first_name']],
+                                       ["Homonymes",
+                                        "Matricule",
+                                        "Nom",
+                                        "Prénom",
+                                        "Genre",
+                                        "Nationalité",
+                                        "Catégorie de salarié",
+                                        "Statut de salarié",
+                                        "Qualification classement",
+                                        "Date début contrat",
+                                        "Date dernière entrée",
+                                        "Date de fin de contrat",
+                                        "Dept",
+                                        "Serv",
+                                        "Labo",
+                                        "Affiliation",
+                                        "Date de naissance",
+                                        "Tranche d'age (5 ans)"],
+                                       list(bm_eg.EMPLOYEES_ADD_COLS.values()),
+                                       [bm_pg.COL_NAMES_ADD['author_type'],
+                                        bm_pg.COL_NAMES_ADD['liste biblio'],
+                                        bm_pg.COL_NAMES_ADD['nom prénom liste'],
+                                        bm_pg.COL_NAMES_ADD['liste auteurs'],
+                                        bm_pg.COL_NAMES_ADD['nom prénom'] + institute],
+                                       [bm_pg.COL_NAMES_ADD['list OTP'],
+                                        bm_pg.COL_NAMES_ADD['IF en cours'],
+                                        bm_pg.COL_NAMES_ADD['IF année publi']],
+                                       dpt_col_list))
 
     all_col_rename_dic = dict(zip(init_bm_col_list, final_bm_col_list))
     final_merge_col_list = [all_col_rename_dic[col] for col in init_merge_col_list]
@@ -355,7 +360,7 @@ def set_col_attr(institute, org_tup, columns_list):
     for _,dpt_col_name in col_names_dpt.items():
         init_col_attr[col_names_dpt[dpt_col_name]] = [10, "center"]
 
-    set_col_list = [all_col_rename_dic[key] for key in list(init_col_attr.keys())]
+    set_col_list = [all_col_rename_dic[key] for key in init_col_attr.keys()]
     col_attr_list = list(init_col_attr.values())
     final_col_attr_dict = dict(zip(set_col_list, col_attr_list))
 

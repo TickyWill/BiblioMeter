@@ -63,6 +63,7 @@ __all__ = ['APP_WIN_TITLE',
 
 # Standard library imports
 import math
+from itertools import chain as itt_chain
 
 # 3rd party imports
 from screeninfo import get_monitors
@@ -103,22 +104,22 @@ def _get_displays(in_to_mm):
                  'height_mm': m.height_mm, 'name': m.name,
                  'is_primary': m.is_primary} for m in get_monitors()]
 
-    for disp, _ in enumerate(displays):
-        width_px = displays[disp]['width']
-        height_px = displays[disp]['height']
+    for disp_num, disp in enumerate(displays):
+        width_px = disp['width']
+        height_px = disp['height']
         diag_px = math.sqrt(int(width_px)**2 + int(height_px)**2)
-        width_mm = displays[disp]['width_mm']
-        height_mm = displays[disp]['height_mm']
+        width_mm = disp['width_mm']
+        height_mm = disp['height_mm']
         if width_mm is None or height_mm is None:
-            quest = 'Enter the diagonal size of the screen n°' + str(disp) + ' (inches)'
+            quest = 'Enter the diagonal size of the screen n°' + str(disp_num) + ' (inches)'
             diag_in = float(input(quest))
             width_mm = round(int(width_px) * (diag_in/diag_px) * in_to_mm, 1)
             height_mm = round(int(height_px) * (diag_in/diag_px) * in_to_mm, 1)
-            displays[disp]['width_mm'] = str(width_mm)
-            displays[disp]['height_mm'] = str(height_mm)
+            disp['width_mm'] = str(width_mm)
+            disp['height_mm'] = str(height_mm)
         else:
             diag_in = math.sqrt(float(width_mm) ** 2 + float(height_mm) ** 2) / in_to_mm
-        displays[disp]['ppi'] = round(diag_px/diag_in, 2)
+        disp['ppi'] = round(diag_px/diag_in, 2)
 
     return displays
 
@@ -347,7 +348,7 @@ def _set_step_pos_tups(steps_nb, step_x_pos, steps_y_pos_init,
                            for n in range(steps_nb-1)]
         step_pos_tups_part = [(step_x_pos, step_y_pos)
                               for step_y_pos in step_y_pos_list]
-        step_pos_tups = sum([[step0_pos_tup], step_pos_tups_part], [])
+        step_pos_tups = list(itt_chain([step0_pos_tup], step_pos_tups_part))
 
     else:
         step_y_pos_list = [steps_y_pos_init + n * steps_dy

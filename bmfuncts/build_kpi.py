@@ -76,7 +76,7 @@ def _build_dept_doctype_df(init_dept_doctype_df, cols_tup):
     count_doctype_df = count_doctype_df.reset_index()
     dept_doctype_df = init_dept_doctype_df.drop_duplicates([journal_col])
     dept_doctype_df = count_doctype_df.merge(dept_doctype_df, how="outer",
-                                             on=journal_col)
+                                             on=journal_col, validate="m:m")
     return dept_doctype_df
 
 
@@ -501,8 +501,8 @@ def update_kpi_database(kpi_params, kpi_dict, if_key, depts_col_list):
             # Updating the dataframe with the column to append
             if corpus_year in db_dept_kpi_df.columns:
                 db_dept_kpi_df = db_dept_kpi_df.drop(columns=[corpus_year])
-            db_dept_kpi_df = db_dept_kpi_df.merge(dept_kpi_df, how="left",
-                                                  on=corpus_year_row_alias)
+            db_dept_kpi_df = db_dept_kpi_df.merge(dept_kpi_df, how="left", on=corpus_year_row_alias,
+                                                  validate=“m:m”)
         else:
             db_dept_kpi_df = dept_kpi_df
 

@@ -13,6 +13,7 @@ __all__ = ['recursive_year_search',
 
 # Standard Library imports
 import warnings
+from itertools import chain as itt_chain
 from pathlib import Path
 
 # 3rd party imports
@@ -58,10 +59,10 @@ def _add_author_job_type(merge_df, empl_dict, years, cols_list):
     def _get_mat_author_type(_col_name, _dic, _year_mat_df, _set_author_type):
         mat_value = ""
         if not _year_mat_df[_col_name].empty:
-            mat_value = list(_year_mat_df[_col_name])[0]
+#            mat_value = list(_year_mat_df[_col_name])[0]
+            mat_value = next(iter(_year_mat_df[_col_name]))
         for key, values_list in _dic.items():
-            values_status = [True for value in values_list if value in mat_value]
-            if any(values_status):
+            if any(True for value in values_list if value in mat_value):
                 _set_author_type = key
         return _set_author_type
 
@@ -105,8 +106,7 @@ def _add_author_job_type(merge_df, empl_dict, years, cols_list):
         return author_type
 
     # Setting col names from cols_list
-    (author_type_col, mat_col, category_col,
-     status_col, qualification_col) = cols_list
+    author_type_col, mat_col, category_col, status_col, qualification_col = cols_list
 
     author_types_dic = {category_col      : bm_eg.CATEGORIES_DIC,
                         status_col        : bm_eg.STATUS_DIC,
@@ -190,8 +190,8 @@ def _add_ext_auth(ext_row, orphan_row, new_merge_adds_df, orphan_drop_df, cols_l
     row_to_copy_df = row_to_copy_df.drop([ext_auth_lastname_col, ext_auth_firstname_short_cols], axis=1)
 
     # Merging the two dataframes on respective full name column
-    row_to_add_df = pd.merge(row_to_move_df, row_to_copy_df, left_on=[orphan_fullname_col],
-                             right_on=[ext_empl_fullname_col], how='left')
+    row_to_add_df = row_to_move_df.merge(row_to_copy_df, left_on=[orphan_fullname_col],
+                                         right_on=[ext_empl_fullname_col], how='left', validate="m:m")
 
     # Appending the merged df to 'new_merge_adds_df' data
     new_merge_adds_df = concat_dfs([new_merge_adds_df, row_to_add_df], concat_ignore_index=True)
@@ -257,8 +257,8 @@ def _add_ext_docs(init_merge_df, init_orphan_df, ext_docs_path, cols_list, print
     # Reading of the external-PhD-students XLSX file using the same useful columns
     # as init_merge_df defined by EXT_DOCS_USEFUL_COL_LIST with dates conversion
     # through converters_alias and drop of empty rows
-    ext_docs_usecols = sum([[ext_auth_lastname_col, ext_auth_firstname_short_cols],
-                            bm_pg.EXT_DOCS_COL_ADDS_LIST, bm_eg.EXT_DOCS_USEFUL_COL_LIST,], [])
+    ext_docs_usecols = list(itt_chain([ext_auth_lastname_col, ext_auth_firstname_short_cols],
+                                      bm_pg.EXT_DOCS_COL_ADDS_LIST, bm_eg.EXT_DOCS_USEFUL_COL_LIST))
     warnings.simplefilter(action='ignore', category=UserWarning)
     ext_docs_df = pd.read_excel(ext_docs_path, sheet_name=bm_pg.SHEET_NAMES_ORPHAN["docs to add"],
                                 usecols=ext_docs_usecols, converters=bm_eg.EMPLOYEES_CONVERTERS_DIC)
@@ -360,8 +360,8 @@ def _add_other_ext(init_merge_df, init_orphan_df, others_path, cols_list, print_
     # Reading of the external-collaborators XLSX file using the same useful columns
     # as init_merge_df defined by EXT_DOCS_USEFUL_COL_LIST with dates conversion
     # through converters_alias and drop of empty rows
-    others_usecols = sum([[ext_auth_lastname_col, ext_auth_firstname_short_cols],
-                          bm_pg.EXT_DOCS_COL_ADDS_LIST, bm_eg.EXT_DOCS_USEFUL_COL_LIST,], [])
+    others_usecols = list(itt_chain([ext_auth_lastname_col, ext_auth_firstname_short_cols],
+                                    bm_pg.EXT_DOCS_COL_ADDS_LIST, bm_eg.EXT_DOCS_USEFUL_COL_LIST))
     warnings.simplefilter(action='ignore', category=UserWarning)
     others_df = pd.read_excel(others_path, sheet_name=bm_pg.SHEET_NAMES_ORPHAN["others to add"],
                               usecols=others_usecols, converters=bm_eg.EMPLOYEES_CONVERTERS_DIC)
@@ -544,7 +544,7 @@ def _set_merge_cols_lists():
                                  bm_pg.COL_NAMES_PUB_NAMES['initials']]
 
     # Building the useful lists of column names for the module functions
-    reshape_cols_list = [pub_id_col, mat_col, short_firstname_cols_list[0]]
+    reshape_cols_list = [pub_id_col, short_firstname_cols_list[0]]
     add_ext_cols_list = ([pub_id_col, author_id_col] + fullname_cols_list
                          + lastname_cols_list + short_firstname_cols_list)
     add_job_cols_list = [author_type_col, mat_col] + job_cols_list
@@ -720,7 +720,8 @@ def _enhance_search_results(search_results, empl_dict, years, sub_params_list,
 
     # Setting parameters' value from args
     corpus_year, print_params, institute, org_tup = sub_params_list
-    initials_col, pub_id_col, add_job_cols_list, add_ref_cols_list = cols_info_list
+    reshape_cols_list, add_job_cols_list, add_ref_cols_list = cols_info_list
+    pub_id_col, initials_col = reshape_cols_list
 
     # Setting the results to enhance from args
     merge_df, orphan_df = search_results
@@ -876,13 +877,9 @@ def recursive_year_search(*, orphan_file, merge_paths, empl_dict, params_list, p
 
     print_step_text("\nMerge publications authors and employees information...", print_params)
 
-    # Setting useful params of merge files from args
-    merge_folder_path, merge_path, orphan_path, hash_id_path = merge_paths
-
     # Setting useful parameters for setting col names
     cols_param_tup = _set_merge_cols_lists()
     (reshape_cols_list, add_ext_cols_list, add_job_cols_list, add_ref_cols_list) = cols_param_tup
-    pub_id_col, mat_col, initials_col = reshape_cols_list
 
     # Setting parameters list for search test
     test_params = [set_test_case, set_test_name]
@@ -900,7 +897,7 @@ def recursive_year_search(*, orphan_file, merge_paths, empl_dict, params_list, p
 
     # Setting the years list for recursive search of author-employee match
     # The years are listed in descending order
-    search_years = sorted(list(empl_dict.keys()), reverse=True)
+    search_years = sorted(empl_dict.keys(), reverse=True)
 
     # Updating progress parameters
     progress_bar_loop_progression, step = [None] * 2
@@ -936,10 +933,10 @@ def recursive_year_search(*, orphan_file, merge_paths, empl_dict, params_list, p
 
     print_step_text(f"\n{bm_pg.TAB}- Enhancing search results...", print_params)
     sub_params_list = [corpus_year, print_params, institute, org_tup]
-    cols_info_list = [initials_col, pub_id_col, add_job_cols_list, add_ref_cols_list]
+    cols_info_list = [reshape_cols_list, add_job_cols_list, add_ref_cols_list]
     search_results = [merge_df, orphan_df]
     enhanced_results = _enhance_search_results(search_results, empl_dict, search_years, sub_params_list,
-                                                 cols_info_list, end_search_progress_params)
+                                               cols_info_list, end_search_progress_params)
 
     print_step_text(f"\n{bm_pg.TAB}- Building and saving final search results...", print_params)
     sub_params_list = [print_params, institute, org_tup]

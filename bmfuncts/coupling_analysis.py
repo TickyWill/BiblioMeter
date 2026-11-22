@@ -285,7 +285,7 @@ def _select_addrs_to_normalize(addr_params, co_cols_dic, addr_paths, addr_progre
         empty_raw_addr_df = init_raw_addr_df[init_raw_addr_df[affiliations_col]==bm_pg.EMPTY]
         empty_pub_ids = empty_raw_addr_df[pub_id_col].to_list()
         empty_address_ids = empty_raw_addr_df[address_id_col].to_list()
-        empty_pub_addr_tups = list(tuple(zip(empty_pub_ids, empty_address_ids)))
+        empty_pub_addr_tups = list(zip(empty_pub_ids, empty_address_ids))
 
         # Dropping the rows of the addresses fully normalized from the Institute's addresses data per publication
         empty_rows_idx = []
@@ -306,7 +306,7 @@ def _select_addrs_to_normalize(addr_params, co_cols_dic, addr_paths, addr_progre
             other_raw_addr_df = init_raw_addr_df[init_raw_addr_df[affiliations_col]!=bm_pg.EMPTY]
             other_pub_ids = other_raw_addr_df[pub_id_col].to_list()
             other_address_ids = other_raw_addr_df[address_id_col].to_list()
-            other_pub_addr_tups = list(tuple(zip(other_pub_ids, other_address_ids)))
+            other_pub_addr_tups = list(zip(other_pub_ids, other_address_ids))
 
             other_rows = []
             for idx, row in init_norm_affil_df.iterrows():

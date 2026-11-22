@@ -381,11 +381,9 @@ def _update_pub_empl_data(merge_df, pub_author_row, empl_pub_match_df, initials_
     # Merging the 'empl_pub_match_df' data to the 'pub_author_df' data.
     # The pub_lastname_col column of the 'pub_author_df' data
     # is matched to the empl_fullname_col column of the 'empl_pub_match_df' data.
-    pub_auth_emp_join_df = pd.merge(pub_author_df,
-                                    empl_pub_match_df,
-                                    how='left',
-                                    left_on=[pub_fullname_col],
-                                    right_on=[empl_fullname_col])
+    pub_auth_emp_join_df = pub_author_df.merge(empl_pub_match_df, how='left',
+                                               left_on=[pub_fullname_col],
+                                               right_on=[empl_fullname_col], validate="m:m")
 
     # Appending to the dataframe 'merge_df' the dataframe 'pub_auth_emp_join_df'
     # which is specific to a given publication

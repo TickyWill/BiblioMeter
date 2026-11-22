@@ -105,7 +105,7 @@ def _save_empty_false_addr_data(addresses_to_correct_cols, addresses_to_correct_
     # Setting false-addresses empty data
     cols_nb = len(addresses_to_correct_cols)
     empty_data_row = [""] * cols_nb
-    empty_data = sum([], [empty_data_row]*10)
+    empty_data = [empty_data_row]*10)
     addresses_to_correct_df = pd.DataFrame(empty_data, columns=addresses_to_correct_cols)
     _save_false_addr_data(addresses_to_correct_df, addresses_to_correct_path, corpus_year)
 

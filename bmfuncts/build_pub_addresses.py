@@ -602,7 +602,7 @@ def _build_init_institute_addresses_df(build_addr_params, pub_addresses_cols_dic
     # Setting the addresses data from the deduplication results of the parsing step
     all_addresses_df = set_year_pub_id(all_addresses_df, corpus_year, bp_pub_id_col)
     all_addresses_df[bp_address_col] = all_addresses_df[bp_address_col].apply(bp_standardize_address)
-    all_addresses_df.rename(columns=bp2bm_rename_cols_dict, inplace=True)
+    all_addresses_df = all_addresses_df.rename(columns=bp2bm_rename_cols_dict)
     if progress_param:
         progress_callback(init_progress + (final_progress - init_progress) * 0.80)
 
@@ -695,7 +695,7 @@ def build_institute_addresses_data(institute_addr_params, progress_params=None, 
 
     # Renaming columns for building normalized and raw affiliations
     bm2bp_rename_cols_dict = {v: k for k, v in bp2bm_rename_cols_dict.items()}
-    institute_pub_addresses_df.rename(columns=bm2bp_rename_cols_dict, inplace=True)
+    institute_pub_addresses_df = institute_pub_addresses_df.rename(columns=bm2bp_rename_cols_dict)
     if progress_params:
         progress_callback(final_progress)
 

@@ -368,7 +368,7 @@ def read_parsing_dict(parsing_path, parsing_filenames_dict, save_extent):
 
 
 def _compute_col_pub_number(cols, in_left_authorsinst_df, in_left_pub_ids):
-    """!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!.
+    """Computes the number of publications' IDs for which the value in the specified columns is 1.
 
     Args:
         cols: !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!.
@@ -473,7 +473,7 @@ def build_and_save_dedup_db_ids(dedup_article_df, parsing_path_dict, dedup_db_in
             db_ids_df[source_col] = db_type
 
             # Setting the same column name for the database identifiers to allow data concatenation
-            db_ids_df.rename({bm_pg.DB_ID_COLS[db_type]: dbs_ids_col}, axis=1, inplace=True)
+            db_ids_df = db_ids_df.rename({bm_pg.DB_ID_COLS[db_type]: dbs_ids_col}, axis=1)
             db_ids_dfs_list.append(db_ids_df)
         increment += len(db_ids_df) # indent changed after pylint scan
 
@@ -714,7 +714,6 @@ def deduplicate_parsing(dedup_params_list, progress_callback=None):
     (corpus_year, print_params, institute, org_tup, wf_path, datatype, parse_affil_params_dic,
      dedup_affil_params_dic, parsing_filenames_dict) = dedup_params_list
     parse_base_params_list = [corpus_year, print_params, parse_affil_params_dic, parsing_filenames_dict]
-#    dedup_base_params_list = [corpus_year, print_params, dedup_affil_params_dic, parsing_filenames_dict]
 
     print_step_title(f"DEDUPLICATION OF PARSINGS FOR {corpus_year}", print_params)
 

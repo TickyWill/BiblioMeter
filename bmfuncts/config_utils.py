@@ -12,6 +12,7 @@ __all__ = ['set_affil_params',
 # Standard library imports
 import json
 import os
+from itertools import chain as itt_chain
 from pathlib import Path
 
 # Local imports
@@ -211,6 +212,41 @@ def _get_institute_config(institute, wf_path):
     return institute_org_dict
 
 
+def _build_depts_attributes(institute_org_dict):
+    """Builds the specific attributes for each department of the Institute 
+    including itself.
+
+    Args:
+        institute_org_dict (dict): The parameters of the Institute's organisation \
+        as set through the `_get_institute_config` internal function.
+    Returns:
+        (tup): Composed of the dict giving the column name for each department, \
+        of the dict giving the list of historical labels (str) for each department \
+        and of the dict giving the list (str) of OTPs for each department.
+    """
+    dpt_label_key = bm_ig.DPT_LABEL_KEY
+    dpt_otp_key = bm_ig.DPT_OTP_KEY
+
+    col_names_dpt = institute_org_dict["COL_NAMES_DPT"]
+    dpt_label_dict = institute_org_dict["DPT_LABEL_DICT"]                           # Check if this parameter is used by itself or if it is included in dpt_attributes_dict
+    dpt_otp_dict = institute_org_dict["DPT_OTP_DICT"]
+    dpt_attributes_dict = {}
+    for dpt in list(col_names_dpt.keys())[:-1]:
+        dpt_attributes_dict[dpt] = {}
+        dpt_attributes_dict[dpt][dpt_label_key] = dpt_label_dict[dpt]
+        dpt_attributes_dict[dpt][dpt_otp_key] = dpt_otp_dict[dpt]
+
+    dpt_otp_list = list(itt_chain.from_iterable([dpt_otp_df[dpt_otp_key]
+                                                 for dpt_otp_df in dpt_attributes_dict.values()]))
+    dpt_otp_list = list(set(dpt_otp_list))
+    dpt_attributes_dict['DIR'] = {dpt_label_key: dpt_label_dict['DIR'],
+                                  dpt_otp_key  : dpt_otp_list}
+    for dpt in col_names_dpt.keys():
+        dpt_attributes_dict[dpt][dpt_otp_key] += [bm_ig.INVALIDE]
+    return col_names_dpt, dpt_otp_dict, dpt_attributes_dict
+
+
+
 def set_org_params(institute, wf_path):
     """Sets the parameters of the organization structure for the Institute.
 
@@ -219,7 +255,8 @@ def set_org_params(institute, wf_path):
 
     - index 0 = the dict giving the column name (str) for each department (str).
     - index 1 = the dict giving the list of historical labels (str) for each department (str).
-    - index 2 = the dict giving the list of attributes (OTPs, str) for each department (str).
+    - index 2 = the dict giving the list of attributes (OTPs, str) for each department (str) \
+    built through the `_build_depts_attributes` internal function.
     - index 3 = the list of tuples giving the potential labels (str) of the Institute \
     in the authors affiliations associated with the country (str) that will be used to filter \
     the authors affiliated to the Institute:
@@ -250,34 +287,18 @@ def set_org_params(institute, wf_path):
         (tup): A tuple of the 9 set parameters.
     """
     institute_org_dict = _get_institute_config(institute, wf_path)
-    dpt_label_key = bm_ig.DPT_LABEL_KEY
-    dpt_otp_key = bm_ig.DPT_OTP_KEY
 
-    col_names_dpt = institute_org_dict["COL_NAMES_DPT"]
-    dpt_label_dict = institute_org_dict["DPT_LABEL_DICT"]
-    dpt_otp_dict = institute_org_dict["DPT_OTP_DICT"]
-    dpt_attributes_dict = {}
-    for dpt in list(col_names_dpt.keys())[:-1]:
-        dpt_attributes_dict[dpt] = {}
-        dpt_attributes_dict[dpt][dpt_label_key] = dpt_label_dict[dpt]
-        dpt_attributes_dict[dpt][dpt_otp_key] = dpt_otp_dict[dpt]
-
-    dpt_otp_list = list(set(sum([dpt_otp_df[dpt_otp_key]
-                                 for _, dpt_otp_df in dpt_attributes_dict.items()], [])))
-    dpt_attributes_dict['DIR'] = {dpt_label_key: dpt_label_dict['DIR'],
-                                 dpt_otp_key  : dpt_otp_list}
-    for dpt in col_names_dpt.keys():
-        dpt_attributes_dict[dpt][dpt_otp_key] += [bm_ig.INVALIDE]
-
+    (col_names_dpt, dpt_label_dict,
+     dpt_attributes_dict) = _build_depts_attributes(institute_org_dict)
     institutions_filter_list = [tuple(x) for x in institute_org_dict["INSTITUTIONS_FILTER_LIST"]]
     institute_cols_list = [tup[1] for tup in institutions_filter_list]
-    institute_main_idx = institute_org_dict["MAIN_INSTITUTION_IDX"]
-    and_institute_status = institute_org_dict["MAIN_INSTITUTION_STATUS"]
     if_db_status = institute_org_dict["IF_DB_STATUS"]
     no_if_doctype_keys_list = institute_org_dict["NO_IF_DOCTYPE_KEYS_LIST"]
+    institute_main_idx = institute_org_dict["MAIN_INSTITUTION_IDX"]
+    and_institute_status = institute_org_dict["MAIN_INSTITUTION_STATUS"]
     orphan_split_status = institute_org_dict["ORPHAN_SPLIT_STATUS"]
-    affil_drop_dict = institute_org_dict["AFFIL_DROP_DICT"]
-    orphan_drop_dict = dict(zip(institute_cols_list, affil_drop_dict.values()))
+    orphan_drop_dict = dict(zip(institute_cols_list,
+                                institute_org_dict["AFFIL_DROP_DICT"].values()))
     otps_level = institute_org_dict["OTPS_LEVEL"]
     lab_otps_bdd = institute_org_dict["LAB_OTPS_BDD"]
     otps_sheet = institute_org_dict["OTPS_SHEET"]

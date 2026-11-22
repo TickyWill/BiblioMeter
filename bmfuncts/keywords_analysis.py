@@ -113,7 +113,7 @@ def _build_kw_stat(kws_list, keywords_col, weight_col):
         (dataframe): The built keywords stat.
     """
     kw_stat_df = pd.DataFrame(columns=[keywords_col, weight_col])
-    kws_set_to_list = sorted(list(set(kws_list)))
+    kws_set_to_list = sorted(set(kws_list))
     for idx, keyword in enumerate(kws_set_to_list):
         if len(keyword)>1:
             # Removing words limited to 1 character
@@ -122,7 +122,7 @@ def _build_kw_stat(kws_list, keywords_col, weight_col):
     return kw_stat_df
 
 
-def _create_kw_analysis_data(institute, corpus_year, analysis_df, kw_type, kw_df, cols_tup,
+def _create_kw_analysis_data(institute, corpus_year, analysis_df, kw_type, kw_df, kw_cols_list,
                              kw_analysis_folder_path):
     """Creates keywords stat for the 'kw_type' keywords' type for each department 
     of the Institute including itself.
@@ -140,19 +140,19 @@ def _create_kw_analysis_data(institute, corpus_year, analysis_df, kw_type, kw_df
         analysis_df (dataframe): Publications list to be analyzed.
         kw_type (str): Type of keyword to be analyzed.
         kw_df (dataframe): Keywords list of 'kw_type' type to be analyzed.
-        cols_tup (tup): Tuple = (list of column name for each department of the Institute, \
+        kw_cols_list (tup): Tuple = (list of column name for each department of the Institute, \
         publication-IDs column name in 'analysis_df' dataframe, \
         publication-IDs column name in 'kw_df' dataframe, \
         keywords column name, keyword-weight column name).
         kw_analysis_folder_path (path): Full path to the folder for saving results.
     """
     # Setting useful column names aliases
-    depts_col_list, final_pub_id_col, parsing_pub_id_col, keywords_col, weight_col = cols_tup
+    depts_col_list, final_pub_id_col, parsing_pub_id_col, keywords_col, weight_col = kw_cols_list
 
     # Analyzing the keywords for each of the department in 'depts_col_list'
     for dept in [institute] + depts_col_list:
         # Selecting the list of keywords for the department 'dept'
-        cols_sub_list = list(cols_tup[1:4])
+        cols_sub_list = [final_pub_id_col, parsing_pub_id_col, keywords_col]
         dept_kws_list = _select_dept_keywords(institute, dept, analysis_df, kw_df, cols_sub_list)
 
         # Building a dataframe with the keywords and their weight for the keywords type 'kw_type'
@@ -295,9 +295,9 @@ def keywords_analysis(params_list, progress_callback=None):
         kw_df = _get_clean_kw_data(init_kw_df, keywords_col_alias)
 
         # Creating keywords-analysis data and saving them as xlsx files
-        cols_tup = (depts_col_list, final_pub_id_col, parsing_pub_id_col_alias,
-                    keywords_col_alias, weight_col_alias)
-        _create_kw_analysis_data(institute, corpus_year, pub_df, kw_type, kw_df, cols_tup,
+        kw_cols_list = [depts_col_list, final_pub_id_col, parsing_pub_id_col_alias,
+                        keywords_col_alias, weight_col_alias]
+        _create_kw_analysis_data(institute, corpus_year, pub_df, kw_type, kw_df, kw_cols_list,
                                  kw_analysis_folder_path)
         print_step_text(f"\n{bm_pg.TAB}Keywords of all types and all departments saved",
                         print_params)

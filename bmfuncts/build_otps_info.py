@@ -6,6 +6,7 @@ __all__ = ['set_lab_otps',
 
 
 # Standard library imports
+from itertools import chain as itt_chain
 from pathlib import Path
 
 # 3rd party imports
@@ -48,7 +49,7 @@ def _set_sorted_list1(lists):
     Returns:
         (list): Sorted list of summed lists.
     """
-    init_list = sum(lists, [])
+    init_list = list(itt_chain.from_iterable(lists))
     sorted_list = sorted(set(init_list))
     return sorted_list
 

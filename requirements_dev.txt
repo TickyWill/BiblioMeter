@@ -1,6 +1,6 @@
 git+https://github.com/TickyWill/BiblioParsing.git@python_version_update
 notebook==7.6.2
-numpy==2.5.2
+numpy==2.5.3
 openpyxl==3.1.5
 pandas==3.0.5
 screeninfo==0.8.1

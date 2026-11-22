@@ -225,10 +225,8 @@ def save_homonyms(save_homonyms_params):
     kept_matricules_df = homonyms_df[[pub_id_col, mat_col]]
 
     # Building hash_id and kept matricules df
-    homonyms_history_df = pd.merge(hash_id_df,
-                                   kept_matricules_df,
-                                   how='inner',
-                                   on=pub_id_col)
+    homonyms_history_df = hash_id_df.merge(kept_matricules_df, how='inner', on=pub_id_col,
+                                           validate="m:m")
     homonyms_history_df = homonyms_history_df.drop(columns=[pub_id_col])
     homonyms_history_df = homonyms_history_df.astype(str)
 
@@ -289,8 +287,8 @@ def set_saved_homonyms(set_homonyms_params, homonyms_status):
         hash_id_df = pd.read_excel(hash_id_file_path)
 
         # Building dataframe of pub_id and personal number to keep related to hash_id
-        mats_to_keep_df = pd.merge(hash_id_df, homonyms_history_df, how='inner',
-                                   on=hash_id_col,)
+        mats_to_keep_df = hash_id_df.merge(homonyms_history_df, how='inner', on=hash_id_col,
+                                           validate="m:m")
         mats_to_keep_df = mats_to_keep_df.astype(str)
         mats_to_keep_df = mats_to_keep_df.drop(columns=[hash_id_col])
 

@@ -101,12 +101,12 @@ def _clean_hash_id_df(dfs_tup, cols_tup):
         new_hash_id_df = concat_dfs([new_hash_id_df, add_hash_id_dg])
 
     # Adding column of Hash-IDs and reordering columns in new_merge_df
-    new_merge_df = new_merge_df.merge(new_hash_id_df, how="inner", on=pub_id_col)
+    new_merge_df = new_merge_df.merge(new_hash_id_df, how="inner", on=pub_id_col, validate="m:m")
     col_dict = {hash_id_col: 0}
     new_merge_df = reorder_df(new_merge_df, col_dict)
 
     # Adding column of Hash-IDs and reordering columns in new_orphan_df
-    new_orphan_df = new_orphan_df.merge(new_hash_id_df, how="inner", on=pub_id_col)
+    new_orphan_df = new_orphan_df.merge(new_hash_id_df, how="inner", on=pub_id_col, validate="m:m")
     col_dict = {hash_id_col: 0,
                 pub_id_col : 1}
     new_orphan_df = reorder_df(new_orphan_df, col_dict)

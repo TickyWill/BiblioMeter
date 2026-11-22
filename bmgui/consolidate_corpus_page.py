@@ -302,12 +302,12 @@ def _launch_recursive_year_search_try(self, master, year_select, progress_callba
             _progress_callback(100)
 
             # Displaying the status of the recursive search of authors
-            warning_title = "!!! ATTENTION : fichier manquant !!!"
-            warning_text = (f"La synthèse de l'année {year_select} n'est pas disponible."
-                            "\n1- Revenez à l'onglet 'Analyse élémentaire des corpus' ;"
-                            "\n2- Effectuez la synthèse pour cette année ;"
-                            "\n3- Puis relancez le croisement pour cette année.")
-            messagebox.showwarning(warning_title, warning_text)
+            _warning_title = "!!! ATTENTION : fichier manquant !!!"
+            _warning_text = (f"La synthèse de l'année {year_select} n'est pas disponible."
+                             "\n1- Revenez à l'onglet 'Analyse élémentaire des corpus' ;"
+                             "\n2- Effectuez la synthèse pour cette année ;"
+                             "\n3- Puis relancez le croisement pour cette année.")
+            messagebox.showwarning(_warning_title, _warning_text)
 
     print_step_title(f"TRY ENHANCEMENT OF PUBLICATIONS LIST WITH EMPLOYEES DATA FOR {year_select}",
                      master.print_params)
@@ -374,7 +374,6 @@ def _launch_recursive_year_search_try(self, master, year_select, progress_callba
                          "est annulé.")
             messagebox.showinfo(info_title, info_text)
     else:
-        # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         warning_title = "!!! Attention !!!"
         warning_text  = ("Le nombre d'années disponibles est insuffisant "
                          "dans le fichier des effectifs de l'Institut."

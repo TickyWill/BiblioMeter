@@ -7,6 +7,7 @@ __all__ = ['build_and_save_affiliations_stat',
 
 # Standard Library imports
 import re
+from itertools import chain as itt_chain
 from pathlib import Path
 from string import Template
 
@@ -411,7 +412,8 @@ def _build_affil_type_country_data(pub_country_affil_df, pub_ids_dict, cols_list
         doctype_stat_data = _build_pub_stat_values(country_pub_ids_list, pub_ids_dict)
 
         init_affils_list = country_df[affils_list_col].to_list()
-        full_affils_list = sum([x.split("; ") for x in init_affils_list], [])
+        full_affils_list = list(itt_chain.from_iterable([x.split("; ")
+                                                         for x in init_affils_list]))
         affils_stat_data = _build_affiliations_stat_values(full_affils_list)
 
         data.append([country] + affils_stat_data + doctype_stat_data)

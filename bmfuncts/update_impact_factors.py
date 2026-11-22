@@ -7,6 +7,7 @@ __all__ = ['update_inst_if_database',
 
 # Standard library imports
 import re
+from itertools import chain as itt_chain
 from pathlib import Path
 
 # 3rd party imports
@@ -162,7 +163,7 @@ def _update_year_if_database(wf_path, corpus_year,
      new_most_recent_year_if_col] = corpus_year_if_cols_list
 
     # Setting useful columns list for the year files with IFs of corpus year
-    corpus_year_useful_col_list = sum([journal_cols_list, [corpus_year_if_col]], [])
+    corpus_year_useful_col_list = list(itt_chain(journal_cols_list, [corpus_year_if_col]))
 
     # Getting the IFs of the corpus year for the ISSN or e-ISSN
     # already present and not yet present in the IF database respectively
@@ -202,7 +203,7 @@ def _update_year_if_database(wf_path, corpus_year,
 
     # Setting useful columns list for the year files
     # with IFs of the most recent year
-    most_recent_year_useful_col_list = sum([journal_cols_list, [most_recent_year_if_col]], [])
+    most_recent_year_useful_col_list = list(itt_chain(journal_cols_list, [most_recent_year_if_col]))
 
     # Getting the IFs of the most recent year for the ISSN or e-ISSN
     # already present and not yet present in the IF database respectively
@@ -357,7 +358,7 @@ def _build_recent_year_if_df(wf_path, if_db_dict,
 
     # Building fully updated IFs data per journals for years beginning
     # from the most recent year available for IFs
-    corpus_years_list = sum([[if_most_recent_year], off_if_db_years_list], [])
+    corpus_years_list = list(itt_chain([if_most_recent_year], off_if_db_years_list))
     for corpus_year in corpus_years_list:
         add_corpus_years_list = None
         if corpus_year==if_most_recent_year:
@@ -433,16 +434,13 @@ def _set_years_lists(if_db_dict, corpus_years_list):
     full_if_db_years_list = list(if_db_dict.keys())
 
     # Setting list of years of available IFs part of corpus years
-    if_db_years_list = sorted(list(set(full_if_db_years_list)\
-                                   .intersection(set(corpus_years_list))))
+    if_db_years_list = sorted(set(full_if_db_years_list).intersection(set(corpus_years_list)))
 
     # Setting the list of available IFs not part of corpus years
-    kept_if_db_years_list = sorted(list(set(full_if_db_years_list)\
-                                        - set(if_db_years_list)))
+    kept_if_db_years_list = sorted(set(full_if_db_years_list) - set(if_db_years_list))
 
     # Setting the list of corpus years not part of the years of available IFs
-    off_if_db_years_list = sorted(list(set(corpus_years_list)\
-                                       - set(if_db_years_list)))
+    off_if_db_years_list = sorted(set(corpus_years_list) - set(if_db_years_list))
 
     # Setting returned tuple
     if_db_years_tup = (if_db_years_list, off_if_db_years_list,
@@ -533,16 +531,12 @@ def _clean_and_save_if_db(inst_all_if_path, journal_cols_list):
     # Setting unique data per journal in IFs data per journals
     for if_year, year_if_df in if_db_dict.items():
         year_if_df[journal_col] = year_if_df.apply(set_capwords_lambda(journal_col), axis=1)
-        new_year_if_df = pd.merge(year_if_df,
-                                  new_all_journals_df,
-                                  how='left',
-                                  left_on=[journal_col],
-                                  right_on=[journal_col])
+        new_year_if_df = year_if_df.merge(new_all_journals_df, how='left', left_on=[journal_col],
+                                          right_on=[journal_col], validate="m:m")
         cols_to_drop = [issn_col + "_x", eissn_col + "_x"]
-        new_year_if_df.drop(columns=cols_to_drop, inplace=True)
-        new_year_if_df.rename(columns={issn_col + "_y": issn_col,
-                                       eissn_col + "_y" : eissn_col},
-                              inplace=True)
+        new_year_if_df = new_year_if_df.drop(columns=cols_to_drop)
+        new_year_if_df = new_year_if_df.rename(columns={issn_col + "_y": issn_col,
+                                                        eissn_col + "_y" : eissn_col})
         new_year_if_df = new_year_if_df[year_if_df.columns.to_list()]
         if_sheet_name = if_year
         if_db_title = 'if_db'
@@ -591,7 +585,7 @@ def update_inst_if_database(update_db_params_list, progress_callback=None):
 
     # Setting IFs files parameters
     files_list, folders_list, paths_list = _set_if_files_param(institute, wf_path)
-    if_params_list = sum([folders_list, files_list], [])
+    if_params_list = list(itt_chain(folders_list, files_list))
     inst_all_if_path = paths_list[0]
     if progress_callback:
         progress_callback(20)
