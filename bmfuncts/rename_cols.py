@@ -5,7 +5,7 @@ __all__ = ['build_col_conversion_dic',
            'set_homonym_col_names',
            'set_otp_col_names',
            'set_final_col_names',
-           'set_if_col_names',
+           #'set_if_col_names',
            'set_col_attr',
           ]
 
@@ -17,30 +17,27 @@ import bmfuncts.employees_globals as bm_eg
 import bmfuncts.pub_globals as bm_pg
 
 
-def build_col_conversion_dic(institute, org_tup):
-    """Builds a dict for setting the final column names 
-    given the initial column names of 3 dataframes.
+def build_col_conversion_dic(institute, org_dict):
+    """Builds a dict for setting the final column names given the initial values 
+    of 3 lists of column names.
 
     Args:
         institute (str): The Institute's name.
-        org_tup (tup): The tuple of the organization structure \
-        of the Institute.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
-        (tup): (dict for renaming the specific columns of the dataframe \
-        of publications list with one row per author that has not been \
-        identified as Institute's employee, \
-        dict for renaming the specific columns of the dataframe of merged \
-        employees information with the publications list with one \
-        row per Institute's author, \
-        dict for renaming the columns of all the results dataframes).
+        (tup): Composed of the dict for renaming the specific columns of the data \
+        of the publications' list with one row per author that has not been identified \
+        as Institute's employee, of the dict for renaming the specific columns of the data \
+        of the merged employees' information with the publications' list with one row \
+        per Institute's author and of the dict for renaming the columns of all the results' data.
     Notes:
         ToDo: Lines 71 to 121 values to be partially set in pub_globals.
     """
 
     # Setting institute's parameters
-    col_names_dpt = org_tup[0]
-    dpt_col_list = list(col_names_dpt.values())
-    inst_col_list = org_tup[4]
+    dpt_col_list = list(org_dict['dpts_info'].keys())
+    inst_col_list = org_dict['affils_info']['institute_cols']
 
     init_orphan_col_list = list(itt_chain([bm_pg.COL_HASH['hash_id']],
                                           bm_pg.COL_NAMES['auth_inst'][:5],
@@ -129,7 +126,7 @@ def build_col_conversion_dic(institute, org_tup):
     return orphan_col_rename_dic, merge_col_rename_dic, all_col_rename_dic
 
 
-def set_homonym_col_names(institute, org_tup):
+def set_homonym_col_names(institute, org_dict):
     """Sets the dict for setting the final column names to be used for building 
     the dataframe for homonyms solving by the user.
 
@@ -138,14 +135,14 @@ def set_homonym_col_names(institute, org_tup):
 
     Args:
         institute (str): The Institute's name.
-        org_tup (tup): The tuple of the organization structure \
-        of the Institute.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
         (dict): To be used for setting the final column names \
         of the dataframe built for homonyms solving by the user.
     """
-    #  Setting useful col names
-    col_rename_tup = build_col_conversion_dic(institute, org_tup)
+    # Setting useful col names
+    col_rename_tup = build_col_conversion_dic(institute, org_dict)
     all_col_rename_dic = col_rename_tup[2]
 
     homonyms_col_dic_init = {'hash_id'       : bm_pg.COL_HASH['hash_id'],
@@ -178,7 +175,7 @@ def set_homonym_col_names(institute, org_tup):
     return homonyms_col_dic
 
 
-def set_otp_col_names(institute, org_tup):
+def set_otp_col_names(institute, org_dict):
     """Sets the dict for setting the final column names to be used for building 
     the dataframes for OTPs attribution by the user.
 
@@ -187,17 +184,17 @@ def set_otp_col_names(institute, org_tup):
 
     Args:
         institute (str): The Institute's name.
-        org_tup (tup): The tuple of the organization structure \
-        of the Institute.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
         (dict): To be used for setting the final column names of the \
         dataframes built for OTPs attribution by the user.
     """
     # Setting institute's parameters
-    dpt_col_names = org_tup[0]
+    dpt_col_list = list(org_dict['dpts_info'].keys())
 
-    #  Setting useful col names
-    col_rename_tup = build_col_conversion_dic(institute, org_tup)
+    # Setting useful col names
+    col_rename_tup = build_col_conversion_dic(institute, org_dict)
     all_col_rename_dic = col_rename_tup[2]
 
     otp_col_dic_init = {'hash_id'           : bm_pg.COL_HASH['hash_id'],
@@ -222,14 +219,14 @@ def set_otp_col_names(institute, org_tup):
                        }
     otp_col_list = [all_col_rename_dic[name] for _, name in otp_col_dic_init.items()]
     otp_col_dic = dict(zip(otp_col_dic_init.keys(), otp_col_list))
-    for _,dpt_col_name in dpt_col_names.items():
-        otp_col_dic[dpt_col_name] = dpt_col_names[dpt_col_name]
+    for dpt_col in dpt_col_list:
+        otp_col_dic[dpt_col] = dpt_col
     otp_col_dic['otp_list'] = bm_pg.COL_NAMES_ADD['list OTP']
 
     return otp_col_dic
 
 
-def set_final_col_names(institute, org_tup):
+def set_final_col_names(institute, org_dict):
     """Sets the dict for setting the final column names to be used for building 
     the final publications' list dataframe.
 
@@ -238,18 +235,18 @@ def set_final_col_names(institute, org_tup):
 
     Args:
         institute (str): The Institute's name.
-        org_tup (tup): The tuple of the organization structure \
-        of the Institute.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
         (tup): (dict to be used for setting the final \
         column names of the final publications' list dataframe, \
         list of the final column names of the departments).
     """
     # Setting institute's parameters
-    dpt_col_names = org_tup[0]
+    dpt_col_list = list(org_dict['dpts_info'].keys())
 
     #  Setting useful col names
-    col_rename_tup = build_col_conversion_dic(institute, org_tup)
+    col_rename_tup = build_col_conversion_dic(institute, org_dict)
     all_col_rename_dic = col_rename_tup[2]
 
     final_col_dic_init = {'hash_id'           : bm_pg.COL_HASH['hash_id'],
@@ -269,43 +266,41 @@ def set_final_col_names(institute, org_tup):
 
     final_col_list = [all_col_rename_dic[name] for _, name in final_col_dic_init.items()]
     final_col_dic = dict(zip(final_col_dic_init.keys(), final_col_list))
-    for _,dpt_col_name in dpt_col_names.items():
-        final_col_dic[dpt_col_name] = dpt_col_names[dpt_col_name]
+    for dpt_col in dpt_col_list:
+        final_col_dic[dpt_col] = dpt_col
     final_col_dic['otp'] = bm_pg.COL_NAMES_ADD['list OTP']
 
     # Setting the final dept column names in case of getting changed
-    # in this function from initial 'dpt_col_names' list
-    final_depts_col_list = [final_col_dic[dpt_col_name]
-                            for dpt_col_name in dpt_col_names]
+    # in this function from initial 'dpt_col_list' list
+    final_depts_col_list = [final_col_dic[dpt_col] for dpt_col in dpt_col_list]
 
     return final_col_dic, final_depts_col_list
 
 
-def set_if_col_names(institute, org_tup):
-    """Sets the dict for setting the final column names, including 
-    columns specific to impact-factors, to be used for updating the 
-    final publications' list dataframe with impact factors values.
+#def set_if_col_names(institute, org_tup):
+#    """Sets the dict for setting the final column names, including 
+#    columns specific to impact-factors, to be used for updating the 
+#    final publications' list dataframe with impact factors values.
+#
+#    This is done through the `set_final_col_names` function of 
+#    the same module.
+#
+#    Args:
+#        institute (str): The Institute's name.
+#        org_tup (tup): The tuple of the organization structure \
+#        of the Institute.
+#    Returns:
+#        (dict): To be used for updating the final publications' list \
+#        dataframe with impact factors values.
+#    """
+#    if_maj_col_dic, _ = set_final_col_names(institute, org_tup)
+#    if_maj_col_dic['current_if']  = bm_pg.COL_NAMES_ADD['IF en cours']
+#    if_maj_col_dic['pub_year_if'] = bm_pg.COL_NAMES_ADD['IF année publi']
+#
+#    return if_maj_col_dic
 
-    This is done through the `set_final_col_names` function of 
-    the same module.
 
-    Args:
-        institute (str): The Institute's name.
-        org_tup (tup): The tuple of the organization structure \
-        of the Institute.
-    Returns:
-        (dict): To be used for updating the final publications' list \
-        dataframe with impact factors values.
-    """
-
-    if_maj_col_dic, _ = set_final_col_names(institute, org_tup)
-    if_maj_col_dic['current_if']  = bm_pg.COL_NAMES_ADD['IF en cours']
-    if_maj_col_dic['pub_year_if'] = bm_pg.COL_NAMES_ADD['IF année publi']
-
-    return if_maj_col_dic
-
-
-def set_col_attr(institute, org_tup, columns_list):
+def set_col_attr(institute, org_dict, columns_list):
     """Sets the dict for setting the final column attributes 
     in terms of width and alignment to be used for formating 
     dataframes before openpyxl save.
@@ -315,8 +310,8 @@ def set_col_attr(institute, org_tup, columns_list):
 
     Args:
         institute (str): The Institute's name.
-        org_tup (tup): The tuple of the organization structure \
-        of the Institute.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         columns_list (): The full list of column names (str) \
         to be used as keys in the dict to be returned.
     Returns:
@@ -326,10 +321,10 @@ def set_col_attr(institute, org_tup, columns_list):
     """
 
     # Setting institute's parameters
-    col_names_dpt = org_tup[0]
+    dpt_col_list = list(org_dict['dpts_info'].keys())
 
     #  Setting useful col names
-    col_rename_tup = build_col_conversion_dic(institute, org_tup)
+    col_rename_tup = build_col_conversion_dic(institute, org_dict)
     all_col_rename_dic = col_rename_tup[2]
 
     init_col_attr   = {bm_pg.COL_HASH['hash_id']                 : [25, "center"],
@@ -357,8 +352,8 @@ def set_col_attr(institute, org_tup, columns_list):
                        bm_pg.COL_NAMES_ADD['homonym']            : [20, "center"],
                        bm_pg.COL_NAMES_ADD['list OTP']           : [75, "center"],
                       }
-    for _,dpt_col_name in col_names_dpt.items():
-        init_col_attr[col_names_dpt[dpt_col_name]] = [10, "center"]
+    for dpt_col in dpt_col_list:
+        init_col_attr[dpt_col] = [10, "center"]
 
     set_col_list = [all_col_rename_dic[key] for key in init_col_attr.keys()]
     col_attr_list = list(init_col_attr.values())

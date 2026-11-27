@@ -52,7 +52,7 @@ def _read_authors_data(dedup_read_params):
     return authors_df
 
 
-def _set_au_analysis_cols(institute, org_tup):
+def _set_au_analysis_cols(institute, org_dict):
     """Builds a dict setting selected columns names for the process 
     of building authors analysis data.
 
@@ -61,12 +61,13 @@ def _set_au_analysis_cols(institute, org_tup):
 
     Args:
         institute (str): Institute's name.
-        org_tup (tup): Contains parameters of Institute's organization.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
         (dict): The built dict.
     """
     # Setting useful column names from homonyms file
-    homonyms_col_dic = set_homonym_col_names(institute, org_tup)
+    homonyms_col_dic = set_homonym_col_names(institute, org_dict)
 
     au_analysis_cols_dic = {'pub_id_col'            : homonyms_col_dic['pub_id'],
                             'au_id_col'             : homonyms_col_dic['author_id'],
@@ -343,7 +344,7 @@ def _save_au_analysis_results(save_dfs, save_params, save_paths, progress_callba
                               progress_status):
     # Setting parameters' values from args
     author_employee_df, pub_nb_per_author_df = save_dfs
-    corpus_year, print_params, institute, org_tup, wf_path, datatype = save_params
+    corpus_year, print_params, institute, org_dict, wf_path, datatype = save_params
     au_empl_xlsx_file_path, au_stat_xlsx_file_path = save_paths
 
     txt_len = print_temp_text(f"{bm_pg.TAB}-Saving author's scientific production data...",
@@ -369,7 +370,7 @@ def _save_au_analysis_results(save_dfs, save_params, save_paths, progress_callba
     status_values = len(bm_pg.RESULTS_TO_SAVE) * [False]
     results_to_save_dict = dict(zip(bm_pg.RESULTS_TO_SAVE, status_values))
     results_to_save_dict["authors"] = True
-    final_save_params = [corpus_year, institute, org_tup, wf_path, datatype]
+    final_save_params = [corpus_year, institute, org_dict, wf_path, datatype]
     save_final_results(final_save_params, results_to_save_dict)
     if progress_callback:
         progress_callback(100)
@@ -399,7 +400,8 @@ def authors_analysis(params_list, progress_callback=None):
 
     Args:
         params_list (list): The list composed of the Institute's name (str), \
-        of the org_tup (tup) that contains parameters of Institute's organization, \
+        of the organization structure (dict) of the Institute as set through \
+        the `set_org_params` function of the `bmfuncts.config_utils` module, \
         of the full path to working folder (path), of the data combination type \
         of corpuses databases (str), of the printing parameters, of the 4 digits \
         year of the corpus and of the item key for selecting authors' parsing results.
@@ -413,7 +415,7 @@ def authors_analysis(params_list, progress_callback=None):
         with the results of this analysis through the `_update_kpi_database` internal function.
     """
     # Setting parameters values from 'params_list'
-    (corpus_year, print_params, institute, org_tup, wf_path, datatype,
+    (corpus_year, print_params, institute, org_dict, wf_path, datatype,
      parsing_filenames_dict) = params_list
 
     # Setting useful paths
@@ -423,7 +425,7 @@ def authors_analysis(params_list, progress_callback=None):
         progress_callback(10)
 
     # Setting dict giving column names
-    au_analysis_cols_dic = _set_au_analysis_cols(institute, org_tup)
+    au_analysis_cols_dic = _set_au_analysis_cols(institute, org_dict)
 
     # Building author_employee_df
     auth_params_list = [corpus_year, print_params, wf_path, datatype, parsing_filenames_dict]

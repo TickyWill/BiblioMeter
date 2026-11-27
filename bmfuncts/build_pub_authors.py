@@ -238,29 +238,27 @@ def _build_corrected_addr_data(addresses_df, hal_added_pub_id_list, bp_cols_list
     return new_addresses_df
 
 
-def _set_addr_correction_params(institute, org_tup):
+def _set_addr_correction_params(institute, institute_main_col):
     """Sets test parameters to include Institute's name in address from values 
     defined in the `bmfuncts.institute_globals` module.
 
     Args:
         institute (str): The Institute's name.
-        org_tup (tup): Contains parameters of Institute's organization.
+        institute_main_col (str): The main column name for the Institute's data selection \
+        and that contains '1' value if the address belongs to the Institute.
     Return:
         (list): Composed of the Institute's name (str), \
-        of the column name (str) that contains '1' value if the address \
+        of the main Institute's column-name (str) that contains '1' value if the address \
         belongs to the Institute, of the top affiliation (str) for the Institute, \
         of the normalized affiliation name (str) of the Institute, \
         of the town (str) of the Institute, the items (list of str) \
         that exclude the address correction.
     """
-    institute_col_list = org_tup[4]
-    institute_main_idx = org_tup[7]
-    institute_col = institute_col_list[institute_main_idx]
     institute_norm = bm_ig.INSTITUTES_NORM_NAME_DICT[institute]
     top_affil = bm_ig.INSTITUTES_TOP_AFFIL_DICT[institute].lower()
     town = bm_ig.INSTITUTES_TOWN_DICT[institute].lower()
     excluding_items = bm_ig.EXCLUDE_ADDR_ITEMS_LIST
-    correct_params = [institute, institute_col, institute_norm, top_affil, town, excluding_items]
+    correct_params = [institute, institute_main_col, institute_norm, top_affil, town, excluding_items]
     return correct_params
 
 
@@ -270,8 +268,9 @@ def _check_added_dois_affil(params_list, select_items_dict, bp_cols_list):
 
     Args:
         params_list (list):  Composed of the 4 digits year of the corpus (str), \
-        of the Institute's name (str), of the org_tup (tup) that contains parameters of \
-        Institute's organization and of the full path to the working folder (path).
+        of the Institute's name (str), of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module \
+        and of the full path to the working folder (path).
         select_items_dict (dict): !!!!Composed of the publications data (dataframe), \
         of the addresses data (dataframe) and \
         of the authors with addresses data (dataframe)!!!.
@@ -281,7 +280,7 @@ def _check_added_dois_affil(params_list, select_items_dict, bp_cols_list):
          (dataframe): The corrected data of authors with addresses.
     """
     # Setting parameters values from args
-    (corpus_year, print_params, institute, org_tup, wf_path, datatype,
+    (corpus_year, print_params, institute, org_dict, wf_path, datatype,
      parsing_filenames_dict) = params_list
     pub_id_col, doi_col = bp_cols_list[0], bp_cols_list[3]
     articles_df, addresses_df, _, authaddr_df = list(select_items_dict.values())
@@ -290,7 +289,9 @@ def _check_added_dois_affil(params_list, select_items_dict, bp_cols_list):
                               "DOIs in deduplication's parsing results...", txt_end=True)
 
     # Setting test parameters to include Institute's name in address
-    correct_params = _set_addr_correction_params(institute, org_tup)
+    institute_cols_list = org_dict['affils_info']['institute_cols']
+    institute_main_col = org_dict['affils_info']['institute_main_col']
+    correct_params = _set_addr_correction_params(institute, institute_main_col)
 
     # Building the list of publications IDs for the publications added from HAL
     hal_added_dois_list = _get_hal_added_dois(wf_path, corpus_year, doi_col)
@@ -359,7 +360,7 @@ def _split_lastname_firstname(txt, digits_min=4):
     return last_name, first_name_initials
 
 
-def _build_filt_auth_affil(authaddr_auth_df, org_tup):
+def _build_filt_auth_affil(authaddr_auth_df, org_dict):
     """Builds the filter to select the authors by their affiliation to the Institute.
 
     The filter returns True if any of the specified columns contains 1 for the author, 
@@ -374,31 +375,33 @@ def _build_filt_auth_affil(authaddr_auth_df, org_tup):
     Args:
         authaddr_auth_df (dataframe): Data of combined name of author to author ID \
         with affiliation by publication ID.
-        org_tup (tup): Contains parameters of Institute's organization.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
         (Pandas Series): The built filter.
     """
-    # Setting parameters' values of Institute's organization from 'org_tup' tuple
+    # Setting parameters' values of Institute's organization from 'org_dict' dict
     # 1- List of column names (str) the status of the author's affiliation
     # to the Institute
-    # 2- Index in this list of the column name that contains the status of the author's affiliation
+    # 2- the main Institute's column name that contains the status of the author's affiliation
     # via the main Institute's affiliation name
     # 3- checking mode given for the Institute for either using only the main-affiliation status
     # or using the status of all the possible names of the Institute's affiliation
-    institute_col_list, institute_main_idx, main_status = org_tup[4], org_tup[7], org_tup[8]
+    institute_cols_list = org_dict['affils_info']['institute_cols']
+    institute_main_col = org_dict['affils_info']['institute_main_col']
+    main_affil_status = org_dict['affils_info']['main_affil_status']
 
     # Building the filter
-    main_institute_col = institute_col_list[institute_main_idx]
-    if main_status:
+    if main_affil_status:
         # Setting the identification of affiliation to the Institute only from the column
         # of the status in the main-affiliation's column
-        filt_auth_affil_ = authaddr_auth_df[main_institute_col]==1
+        filt_auth_affil_ = authaddr_auth_df[institute_main_col]==1
     else:
         # Setting the identification of affiliation to the Institute from the status in all
         # the possible columns of the Institute's affiliations
-        first_institute_col = institute_col_list[0]
+        first_institute_col = institute_cols_list[0]
         filt_auth_affil_ = authaddr_auth_df[first_institute_col]==1
-        for institute_col_idx, institute_col in enumerate(institute_col_list):
+        for institute_col_idx, institute_col in enumerate(institute_cols_list):
             if institute_col_idx!=0:
                 filt_auth_affil_ = filt_auth_affil_ | (authaddr_auth_df[institute_col]==1)
     return filt_auth_affil_
@@ -476,7 +479,8 @@ def _get_parsing_data(params_list, bp_cols_list):
     Args:
         params_list (list): Composed of the 4 digits year of the corpus (str), \
         of the print parameters (list), of the Institute's name (str), \
-        of the org_tup (tup) that contains parameters of Institute's organization, \
+        of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module, \
         of the full path to working folder (path), of the data combination \
         type of corpuses databases (str) and of the dict giving the name of the parsing file \
         for each parsed item.
@@ -895,17 +899,17 @@ def _select_institute_auth_pub_data(enhanced_dfs_list, merge_params, merge_cols,
     Args:
         enhanced_dfs_list (list): 
         merge_params (list): The list composed of the 4 digits year of the corpus (str), \
-        of the print parameters (list) and of the org_tup (tup) that contains parameters \
-        of Institute's organization.
-        merge_cols (list): Useful column names as set 
-        merge_cols_lists
-        sheets_list
-        complements_path
+        of the print parameters (list) and of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module.
+        merge_cols (list): Useful column names as set #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!.
+        merge_cols_lists          #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!.
+        sheets_list  #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!.
+        complements_path  #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!.
     Returns:
         (dataframe): The built and cleaned data.
     """
     # Setting parameters from args
-    corpus_year, print_params, org_tup = merge_params
+    corpus_year, print_params, org_dict = merge_params
     pub_id_col, authors_list_col = merge_cols
     bm_auth_names_list, bm_compl_cols_list, bm_outliers_cols_list = merge_cols_lists
     replace_sheet, remove_sheet = sheets_list
@@ -914,7 +918,7 @@ def _select_institute_auth_pub_data(enhanced_dfs_list, merge_params, merge_cols,
     txt_len = print_temp_text(f"{bm_pg.TAB*2}- Selecting publication's data for Institute's authors...",
                               txt_end=True)
     # Building the authors filter of the institution INSTITUTE
-    filt_auth_affil = _build_filt_auth_affil(authaddr_auth_df, org_tup)
+    filt_auth_affil = _build_filt_auth_affil(authaddr_auth_df, org_dict)
 
     # Associating each publication (including its complementary info) with each of its Institute's authors
     # The resulting data contains a row for each Institute's author with the corresponding publication info
@@ -983,8 +987,9 @@ def build_institute_pubs_authors_data(params_list, progress_params):
     Args:
         params_list (list): Composed of the 4 digits year of the corpus (str), of the parameters (list) \
         for the `print_step_text` function imported from the `bmfuncts.useful_functs` module, \
-        of the Institute's name (str), of the org_tup (tup) that contains parameters of Institute's \
-        organization, of the full path to working folder (path), of the data combination type \
+        of the Institute's name (str), of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module, \
+        of the full path to working folder (path), of the data combination type \
         of corpuses databases (str), and of the dict giving the name of the parsing file for each parsed item.
         progress_params (list): Composed of the function for updating the status of the ProgressBar tkinter widget, \
         of its initial status and of its final status (optional, default: None).
@@ -997,7 +1002,7 @@ def build_institute_pubs_authors_data(params_list, progress_params):
         imported from "bmfuncts.useful_functs" internal module.
     """
     # Setting parameters values from params_list
-    corpus_year, print_params, institute, org_tup, wf_path = params_list[0:5]
+    corpus_year, print_params, institute, org_dict, wf_path = params_list[0:5]
     print_step_text(f"{bm_pg.TAB}- Building publications list with authors affiliated "
                     "to the Institute...", print_params)
 
@@ -1026,7 +1031,7 @@ def build_institute_pubs_authors_data(params_list, progress_params):
                                             enhance_cols_list, ortho_path, progress_params)
 
     # Building publications' data with one row for each Institute's author
-    merge_params = [corpus_year, print_params, org_tup]
+    merge_params = [corpus_year, print_params, org_dict]
     merge_cols = [pub_id_col, authors_list_col]
     merge_cols_lists = [bm_auth_names_list, bm_compl_cols_list, bm_outliers_cols_list]
     complements_path = paths_list[3]

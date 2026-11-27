@@ -37,7 +37,7 @@ def _launch_au_analysis(master, year_select, progress_callback):
     print_step_title(f"AUTHORS' SCIENTIFIC PRODUCTION FOR {year_select}", master.print_params)
 
     # Setting params values selected by the user
-    params_list = [year_select, master.print_params, master.institute, master.org_tup,
+    params_list = [year_select, master.print_params, master.institute, master.org_dict,
                    master.wf_path, master.datatype, master.parsing_filenames_dict]
     auth_analysis_folder_path = authors_analysis(params_list,
                                                  progress_callback)
@@ -63,7 +63,7 @@ def _launch_kw_analysis(master, year_select, progress_callback):
     print_step_title(f"KEYWORDS ANALYSIS FOR {year_select}", master.print_params)
 
     # Setting params values selected by the user
-    params_list = [year_select, master.print_params, master.institute, master.org_tup,
+    params_list = [year_select, master.print_params, master.institute, master.org_dict,
                    master.wf_path, master.datatype, master.parsing_filenames_dict]
     kw_analysis_folder_path = keywords_analysis(params_list, progress_callback)
 
@@ -85,7 +85,7 @@ def _launch_coupling_analysis(master, year_select, progress_callback):
         ProgressBar tkinter widget status.
     """
     # Setting params values selected by the user
-    params_list = [year_select, master.print_params, master.institute, master.org_tup,
+    params_list = [year_select, master.print_params, master.institute, master.org_dict,
                    master.wf_path, master.datatype, master.parsing_filenames_dict,
                    master.dedup_affil_params_dic, master.co_affil_params_dic]
 
@@ -167,15 +167,14 @@ def _launch_if_analysis(master, year_select, progress_callback):
     print_step_title(f"IF ANALYSIS AND BUILD OF KPI FOR {year_select}", master.print_params)
 
     # Setting params values selected by the user
-    params_list = [year_select, master.print_params, master.institute, master.org_tup,
+    params_list = [year_select, master.print_params, master.institute, master.org_dict,
                    master.wf_path, master.datatype, master.parsing_filenames_dict]
 
     # Setting path for saving results
     final_results_path = set_results_folder_path(master.wf_path, master.datatype)
 
     # Getting year of most recent IFs
-    _, _, if_most_recent_year = get_if_db(master.institute, master.org_tup,
-                                          master.wf_path)
+    _, _, if_most_recent_year = get_if_db(master.institute, master.org_dict, master.wf_path)
 
     analysis_if = "IF " + if_most_recent_year
     if bm_pg.ANALYSIS_IF==bm_pg.COL_NAMES_ADD['IF année publi']:

@@ -33,7 +33,7 @@ from bmfuncts.useful_functs import print_step_text
 from bmfuncts.useful_functs import remove_file
 
 
-def _set_co_cols_dic(institute, org_tup):
+def _set_co_cols_dic(institute, org_dict):
     """Builds a dict setting selected columns names for the process 
     of coupling analysis.
 
@@ -42,11 +42,12 @@ def _set_co_cols_dic(institute, org_tup):
 
     Args:
         institute (str): Institute name.
-        org_tup (tup): Contains parameters of Institute's organization.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
         (dict): The built dict.
     """
-    final_col_dic, _ = set_final_col_names(institute, org_tup)
+    final_col_dic, _ = set_final_col_names(institute, org_dict)
 
     co_cols_dic = {'hash_id_col'      : bm_pg.COL_HASH['hash_id'],
                    'pub_id_col'       : bm_pg.COL_NAMES['pub_id'],
@@ -334,8 +335,10 @@ def _build_addrs_to_normalize(addr_params, addr_paths, co_cols_dic, ids_dicts_li
     correct_status = correct_dedup(dedup_params, ids_dicts_list)
     print_step_text(step_text_dic['correct_status'][correct_status], print_params)
 
-    progress_callback, inter_progress = progress_params
-    addr_progress_params = [progress_callback, inter_progress[0], inter_progress[1]]
+    progress_callback, inter_progress, addr_progress_params = [None] * 3
+    if progress_params:
+        progress_callback, inter_progress = progress_params
+        addr_progress_params = [progress_callback, inter_progress[0], inter_progress[1]]
     if progress_callback:
         progress_callback(inter_progress[0])
 
@@ -406,10 +409,12 @@ def _build_norm_raw_affil_data(raw_addr_dfs_list, affil_params_dics_list, co_col
 
     print_step_text("\nUpdating analysis data of authors' addresses...", print_params)
 
-    progress_callback, inter_progress = progress_params
-    _init_progress, _final_progress = inter_progress[1], inter_progress[2]
-    _inter_progress = [_set_inter_progress(_init_progress, _final_progress, fact)
-                       for fact in [0.75, 0.9]]
+    progress_callback, inter_progress, _final_progress, _inter_progress = [None] * 4
+    if progress_params:
+        progress_callback, inter_progress = progress_params
+        _init_progress, _final_progress = inter_progress[1], inter_progress[2]
+        _inter_progress = [_set_inter_progress(_init_progress, _final_progress, fact)
+                           for fact in [0.75, 0.9]]
 
     # Setting useful column names
     col_keys = ['address_col', 'address_id_col', 'affiliations_col',
@@ -543,9 +548,9 @@ def _save_coupling_analysis_final_result(save_params_list):
     imported from `bmfuncts.save_final_results` module.
 
     Args:
-        save_params_list (list): The list composed of the 4 digits year of \
-        the corpus (str), of the Institute's name (str), of the org_tup (tup) \
-        that contains parameters of Institute's organization, \
+        save_params_list (list): The list composed of the 4 digits year of the corpus (str), \
+        of the Institute's name (str), of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module, \
         of the full path to working folder (path), and of the data combination type \
         of corpus databases (str).
     """
@@ -585,7 +590,8 @@ def coupling_analysis(params_list, progress_callback=None, verbose=False):
     Args:
         params_list (list): Composed of the 4 digits year of the corpus (str), \
         of the print parameters (list), of the Institute's name (str), \
-        of the org_tup (tup) that contains parameters of Institute's organization, \
+        of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module, \
         of the full path to working folder (path), \
         of the data combination type of corpuses databases (str), \
         of the dict giving the name of the parsing file for each parsed item, \
@@ -605,7 +611,7 @@ def coupling_analysis(params_list, progress_callback=None, verbose=False):
         to be corrected).
     """
     # Setting parameters values from params_list
-    (corpus_year, print_params, institute, org_tup, wf_path, datatype, parsing_filenames_dict,
+    (corpus_year, print_params, institute, org_dict, wf_path, datatype, parsing_filenames_dict,
      dedup_affil_params_dic, co_affil_params_dic) = params_list
 
     # Setting useful files parameters
@@ -617,18 +623,19 @@ def coupling_analysis(params_list, progress_callback=None, verbose=False):
      f_hash_ids_path, f_norm_affil_file_path, f_raw_affil_file_path) = paths_list
 
     # Setting useful column names
-    co_cols_dic = _set_co_cols_dic(institute, org_tup)
+    co_cols_dic = _set_co_cols_dic(institute, org_dict)
     col_keys = ['hash_id_col', 'pub_id_col', 'doi_col', 'final_pub_id_col', 'final_doctype_col',
                 'address_id_col', 'countries_col']
     (hash_id_col, pub_id_col, doi_col, final_pub_id_col, final_doctype_col,
      address_id_col, countries_col) = [co_cols_dic[key] for key in col_keys]
 
     # Setting parameters for optional 'progress_callback' function calls
-    init_progress, final_progress = 5, 100
-    inter_progress = [_set_inter_progress(init_progress, final_progress, fact)
-                      for fact in [0.2, 0.5, 0.8, 0.9, 0.98]]
-    progress_params = [progress_callback, inter_progress]
+    progress_params = None
     if progress_callback:
+        init_progress, final_progress = 5, 100
+        inter_progress = [_set_inter_progress(init_progress, final_progress, fact)
+                          for fact in [0.2, 0.5, 0.8, 0.9, 0.98]]
+        progress_params = [progress_callback, inter_progress]
         progress_callback(init_progress)
 
     # Building steps' texts
@@ -641,7 +648,7 @@ def coupling_analysis(params_list, progress_callback=None, verbose=False):
 
     # Selecting addresses of Institute's publications remaining to be normalized
     # taking into account the history of the previously normalized ones
-    addr_params = [corpus_year, print_params, institute, org_tup, wf_path,
+    addr_params = [corpus_year, print_params, institute, org_dict, wf_path,
                    parsing_filenames_dict, dedup_affil_params_dic]
     addr_paths = [addresses_to_correct_path, final_results_path,
                   f_norm_affil_file_path, f_raw_affil_file_path]
@@ -677,7 +684,7 @@ def coupling_analysis(params_list, progress_callback=None, verbose=False):
             status_txt = "Results without computed statistics"
 
         # Saving coupling analysis results as final results
-        save_params_list = [corpus_year, institute, org_tup, wf_path, datatype]
+        save_params_list = [corpus_year, institute, org_dict, wf_path, datatype]
         _save_coupling_analysis_final_result(save_params_list)
         print_step_text(f"\n{status_txt} saved as final results", print_params)
 

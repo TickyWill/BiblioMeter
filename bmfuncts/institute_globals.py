@@ -3,8 +3,9 @@
 """
 
 __all__ = ['CONFIG_JSON_FILES_DICT',
-           'DPT_LABEL_KEY',
-           'DPT_OTP_KEY',
+           'DPTS_COLS_KEY',
+           'DPT_LABELS_KEY',
+           'DPT_OTPS_KEY',
            'EXCLUDE_ADDR_ITEMS_LIST',
            'INSTITUTES_CONTINENT_DICT',
            'INSTITUTES_COUNTRY_DICT',
@@ -62,6 +63,8 @@ STAT_AFFIL_TYPES_LISTS = [STAT_AFFIL_TYPES_LIST, STAT_AFFIL_TYPES_LIST]
 STAT_AFFIL_TYPES_DICT = dict(zip(INSTITUTES_LIST, STAT_AFFIL_TYPES_LISTS))
 
 # Setting organization parameters of all institutes
-DPT_LABEL_KEY = 'dpt_label'
-DPT_OTP_KEY   = 'dpt_otp'
-INVALIDE      = 'Invalide'
+# TO check if required # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+DPTS_COLS_KEY = 'dpts_cols'
+DPT_LABELS_KEY = 'dpt_labels'
+DPT_OTPS_KEY = 'dpt_otps'
+INVALIDE = 'Invalide'

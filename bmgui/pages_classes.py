@@ -183,7 +183,7 @@ class SetLaunchButton:
             master.wf_root_path = master.wf_path.parent
             if master.set_inst_param:
                 # Getting Institute's parameters
-                master.org_tup = set_org_params(master.institute, master.wf_root_path)
+                master.org_dict = set_org_params(master.institute, master.wf_root_path)
 
             # Setting years list
             master.years_list = bm_gu.last_available_years(master.wf_path,

@@ -37,7 +37,7 @@ from bmfuncts.useful_functs import print_step_text
 from bmfuncts.useful_functs import print_temp_text
 
 
-def _set_use_otps_cols(institute, org_tup):
+def _set_use_otps_cols(institute, org_dict):
     """Builds a dict setting selected columns names for the process 
     of OTPs attribution resolution.
 
@@ -46,17 +46,18 @@ def _set_use_otps_cols(institute, org_tup):
 
     Args:
         institute (str): Institute's name.
-        org_tup (tup): Contains parameters of Institute's organization.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
         (tup): The built dict and the full list of final column names \
         got from the `set_final_col_names` function imported from the \
         `bmfuncts.rename_cols` module.
     """
     # Setting final column names
-    final_col_dic, _ = set_final_col_names(institute, org_tup)
+    final_col_dic, _ = set_final_col_names(institute, org_dict)
 
     # Setting the final column names of the data for OTPs attribution by the user
-    otp_col_dic = set_otp_col_names(institute, org_tup)
+    otp_col_dic = set_otp_col_names(institute, org_dict)
 
     use_otps_cols_dic = {'hash_id_col'  : otp_col_dic['hash_id'],
                          'pub_id_col'   : otp_col_dic['pub_id'],
@@ -112,7 +113,7 @@ def _set_save_otp_file_params(wf_path, corpus_year):
     return file_params_tup
 
 
-def _set_read_otp_file_params(dpt_label_list, set_hist_file_params_list):
+def _set_read_otp_file_params(dpt_list, set_hist_file_params_list):
     """Sets the full paths to the files where the OTPs have been 
     attributed by the user for the Institute's departments.
 
@@ -121,8 +122,8 @@ def _set_read_otp_file_params(dpt_label_list, set_hist_file_params_list):
     this file exists in the folder of the files.
 
     Args:
-        dpt_label_list (list): The names (str) list of Institute's \
-        departments.
+        dpt_list (dict): The departements names of the Institute \
+        including the Institute's head.
         set_hist_file_params_list (list): Composed of the base (str) for \
         building OTPs file names and of the full path to the folder \
         of OTPs attribution.
@@ -134,7 +135,7 @@ def _set_read_otp_file_params(dpt_label_list, set_hist_file_params_list):
     otp_file_base_alias, otp_folder_path = set_hist_file_params_list
 
     dpt_otp_paths = {}
-    for dpt_label in dpt_label_list:
+    for dpt_label in dpt_list:
         dpt_otp_file_base = f'{otp_file_base_alias}_{dpt_label}'
         dpt_otp_file = f'{dpt_otp_file_base}_ok.xlsx'
         dpt_otp_path = otp_folder_path / Path(dpt_otp_file)
@@ -157,7 +158,7 @@ def _build_dpt_otp_df(dpt_otp_path):
         dpt_otp_path (path): The full path to the file where \
         the attributed OTPs for the department are saved.
     Returns:
-        (dataframe): The publications list with OTPs for the department.        
+        (dataframe): The publications list with OTPs for the department.
     """
     dpt_otp_dict = pd.read_excel(dpt_otp_path, sheet_name=None)
     dpt_otp_df = pd.DataFrame()
@@ -166,28 +167,28 @@ def _build_dpt_otp_df(dpt_otp_path):
     return dpt_otp_df
 
 
-def _concat_dept_otps_dfs(dpt_label_list, set_hist_file_params_list):
+def _concat_dept_otps_dfs(dpt_list, set_hist_file_params_list):
     """Concatenates the publications list of the Institute's departments
     after getting them through the `_build_dpt_otp_df` internal function.
 
     Args:
-        dpt_label_list (list): The names (str) list of Institute's \
-        departments.
+        dpt_list (dict): The departements names of the Institute \
+        including the Institute's head.
         set_hist_file_params_list (list): Composed of the base (str) for \
         building OTPs file names and of the full path to the folder \
         of OTPs attribution.
     Returns:
-        (dataframe): The concatenated publications list with OTPs.        
+        (dataframe): The concatenated publications list with OTPs.
     """
     # Setting dict of full path per institute departments
-    dpt_otp_paths = _set_read_otp_file_params(dpt_label_list, set_hist_file_params_list)
+    dpt_otp_paths = _set_read_otp_file_params(dpt_list, set_hist_file_params_list)
 
     # Concatenating publications list with OTPs of the Institute's departments
     otp_df_init_status = True
     otp_df = pd.DataFrame()
-    for dpt_label in dpt_label_list:
+    for dpt in dpt_list:
         # Getting department publications list with OTPs
-        dpt_otp_df = _build_dpt_otp_df(dpt_otp_paths[dpt_label])
+        dpt_otp_df = _build_dpt_otp_df(dpt_otp_paths[dpt])
 
         # Appending department publications list with OTPs
         # to the full publication list to be returned
@@ -199,15 +200,15 @@ def _concat_dept_otps_dfs(dpt_label_list, set_hist_file_params_list):
     return otp_df
 
 
-def set_pub_otp_df(dpt_label_list, set_hist_file_params_list, final_col_list, pub_id_col):
+def set_pub_otp_df(dpt_list, set_hist_file_params_list, final_col_list, pub_id_col):
     """Builds the data of publications list with OTPs from the files where OTPs 
     have been set by the user for each department.
 
     For that it uses the `_concat_dept_otps_dfs` internal function.
 
     Args:
-        dpt_label_list (list): The names (str) list of Institute's \
-        departments.
+        dpt_list (dict): The departements names of the Institute \
+        including the Institute's head.
         set_hist_file_params_list (list): Composed of the base (str) for \
         building OTPs file names and of the full path to the folder \
         of OTPs attribution.
@@ -217,7 +218,7 @@ def set_pub_otp_df(dpt_label_list, set_hist_file_params_list, final_col_list, pu
         (dataframe): The built data.
     """
     # Getting dept OTPs df and concatenating them
-    init_pub_otp_df = _concat_dept_otps_dfs(dpt_label_list, set_hist_file_params_list)
+    init_pub_otp_df = _concat_dept_otps_dfs(dpt_list, set_hist_file_params_list)
 
     # Deduplicating rows on Pub_id
     init_pub_otp_df = init_pub_otp_df.drop_duplicates(subset=[pub_id_col])
@@ -306,22 +307,22 @@ def save_otps(otps_params_list):
 
     Args:
         otps_params_list (list): The list composed of the Institute's name (str), \
-        the org_tup (tup) that contains parameters of Institute's organization, \
-        the full path to working folder (path) and the 4 digits year \
-        of the corpus (str).
+        of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module, \
+        of the full path to working folder (path) and of the 4 digits year of the corpus (str).
     Returns:
         (tup): (End message (str), the built data of publications list \
         with OTPs attributed by the user (dataframe)).
     """
     # Setting useful params values and lists from 'otps_params_list'
-    corpus_year, print_params, institute, org_tup, wf_path = otps_params_list
+    corpus_year, print_params, institute, org_dict, wf_path = otps_params_list
     print_step_text("\nUpdating history of attributed OTPs...", print_params)
 
-    dpt_label_dict = org_tup[1]
-    dpt_label_list = list(dpt_label_dict.keys())
+    # Setting the list of the Institute's departments
+    dpt_list = list(org_dict['dpts_info'].keys())
 
     # Setting useful selected column names for saving the history of attributed OTPS
-    use_otps_cols_dic, final_col_list = _set_use_otps_cols(institute, org_tup)
+    use_otps_cols_dic, final_col_list = _set_use_otps_cols(institute, org_dict)
     col_keys = ['pub_id_col', 'author_col', 'doi_col', 'otp_list_col', 'otp_col']
     (pub_id_col, author_col, doi_col,
      otp_list_col, otp_col) = [use_otps_cols_dic[key] for key in col_keys]
@@ -335,7 +336,7 @@ def save_otps(otps_params_list):
     hash_id_df  = pd.read_excel(hash_id_file_path)
 
     # Setting the publication list with OTP info
-    pub_otp_df = set_pub_otp_df(dpt_label_list, set_hist_file_params_list,
+    pub_otp_df = set_pub_otp_df(dpt_list, set_hist_file_params_list,
                                 final_col_list, pub_id_col)
     print_step_text(f"{bm_pg.TAB}- OTPs attribution integrated in publications' data", print_params)
 
@@ -683,7 +684,7 @@ def _re_save_labs_otp_file(dicts_list, use_otps_cols_dic, dpt_otp_file_name_path
     wb.save(dpt_otp_file_name_path)
 
 
-def _set_saved_lab_otps(org_tup, otps_history_tup, use_otps_cols_dic,
+def _set_saved_lab_otps(org_dict, otps_history_tup, use_otps_cols_dic,
                         set_hist_file_params_list, lab_otps_dict):
     """Attributes the OTPs from the history of the attributed OTPs 
     before submitting to the user the file for attributing the not yet
@@ -697,7 +698,8 @@ def _set_saved_lab_otps(org_tup, otps_history_tup, use_otps_cols_dic,
     `_re_save_dpt_otp_file` internal function.
 
     Args:
-        org_tup (tup): Contains Institute's parameters.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         otps_history_tup (tup): (useful lists (tup), useful column names (tup), \
         data of OTPs set by DOI (dataframe).
         use_otps_cols_dic (dict): selected columns names for the process of OTPs \
@@ -714,11 +716,8 @@ def _set_saved_lab_otps(org_tup, otps_history_tup, use_otps_cols_dic,
     # Setting parameters values from 'set_hist_file_params_list'
     otp_file_base, otp_folder_path = set_hist_file_params_list
 
-    # Setting institute parameters
-    dpt_attributs_dict = org_tup[2]
-
-    # Setting departments list
-    dpt_list = sorted(dpt_attributs_dict.keys())
+    # Setting institute's parameters for OTP's attribution process at lab level
+    dpt_list = sorted(org_dict['dpts_info'].keys())
 
     # Setting the already attributed OTPs for each department
     for dpt in dpt_list:
@@ -805,7 +804,7 @@ def _re_save_dpt_otp_file(dfs_tup, dpt_otp_list, dpt_otp_file_name_path,
     wb.save(dpt_otp_file_name_path)
 
 
-def _set_saved_dept_otps(org_tup, otps_history_tup, use_otps_cols_dic,
+def _set_saved_dept_otps(org_dict, otps_history_tup, use_otps_cols_dic,
                          set_hist_file_params_list):
     """Attributes the OTPs from the history of the attributed OTPs 
     at department level before submitting to the user the file
@@ -819,7 +818,8 @@ def _set_saved_dept_otps(org_tup, otps_history_tup, use_otps_cols_dic,
     `_re_save_dpt_otp_file` internal function.
 
     Args:
-        org_tup (tup): Contains Institute's parameters.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         otps_history_tup (tup): (useful lists (tup), useful column names (tup), \
         data of OTPs set by DOI (dataframe).
         use_otps_cols_dic (dict): selected columns names for the process of OTPs \
@@ -835,11 +835,9 @@ def _set_saved_dept_otps(org_tup, otps_history_tup, use_otps_cols_dic,
     first = True
     dpts_common_params = _set_otp_save_params(use_otps_cols_dic)
 
-    # Setting institute parameters
-    dpt_attributs_dict = org_tup[2]
-
-    # Setting departments list
-    dpt_list = sorted(dpt_attributs_dict.keys())
+    # Setting institute's parameters for OTP's attribution process at dpt level
+    dpt_otps_dict = org_dict['otps_info']['dpt_level_info']
+    dpt_list = sorted(org_dict['dpts_info'].keys())
 
     # Setting the already attributed OTPs for each department
     for dpt in dpt_list:
@@ -866,7 +864,7 @@ def _set_saved_dept_otps(org_tup, otps_history_tup, use_otps_cols_dic,
             dfs_tup = _use_doi_set_otps(dpt_df, otps_history_tup, use_otps_cols_dic, dfs_tup)
 
         # Setting the list of OTPs for the 'dpt' department
-        dpt_otp_list = dpt_attributs_dict[dpt][bm_ig.DPT_OTP_KEY]
+        dpt_otp_list = dpt_otps_dict[dpt]
 
         # Resetting validation list for OTPs when not already set and saving the file
         _re_save_dpt_otp_file(dfs_tup, dpt_otp_list, dpt_otp_file_name_path,
@@ -954,19 +952,20 @@ def set_saved_otps(saved_otps_params, lab_otps_dict):
 
     Args:
         saved_otps_params (list): The list composed of the Institute's name (str), \
-        the org_tup (tup) that contains parameters of Institute's \
-        organization, the full path to working folder (path) and the 4 digits \
+        of the organization structure (dict) of the Institute as set through \
+        the `set_org_params` function of the `bmfuncts.config_utils` module, \
+        of the full path to working folder (path) and of the 4 digits \
         year of the corpus (str).
         lab_otps_dict (dict): The data of OTPs information given by laboratory of each \
         department set through `set_lab_otps` function of the `bmfuncts.build_otps_info` module.
     """
     # Setting useful params values and lists from 'saved_otps_params'
-    corpus_year, print_params, institute, org_tup, wf_path = saved_otps_params
+    corpus_year, print_params, institute, org_dict, wf_path = saved_otps_params
     txt_len = print_temp_text(f"{bm_pg.TAB}- Using data of history of OTPs attribution...",
                               txt_end=True)
 
     # Setting selected column names for using the saved history of attributed OTPs
-    use_otps_cols_dic, _ = _set_use_otps_cols(institute, org_tup)
+    use_otps_cols_dic, _ = _set_use_otps_cols(institute, org_dict)
 
     # Setting useful lists of file parameters
     file_params_tup = _set_save_otp_file_params(wf_path, corpus_year)
@@ -977,10 +976,10 @@ def set_saved_otps(saved_otps_params, lab_otps_dict):
     if kept_otps_file_path.is_file():
         otps_history_tup = _get_otps_history(get_hist_file_params_list, use_otps_cols_dic)
         if lab_otps_dict:
-            _set_saved_lab_otps(org_tup, otps_history_tup, use_otps_cols_dic,
+            _set_saved_lab_otps(org_dict, otps_history_tup, use_otps_cols_dic,
                                 set_hist_file_params_list, lab_otps_dict)
         else:
-            _set_saved_dept_otps(org_tup, otps_history_tup, use_otps_cols_dic, set_hist_file_params_list)
+            _set_saved_dept_otps(org_dict, otps_history_tup, use_otps_cols_dic, set_hist_file_params_list)
 
         step_txt = f"{bm_pg.TAB}- Already attributed OTPs used"
     else:

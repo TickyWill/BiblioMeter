@@ -25,7 +25,7 @@ from bmfuncts.useful_functs import print_step_text
 from bmfuncts.useful_functs import print_temp_text
 
 
-def _set_build_kpi_cols(institute, org_tup, if_analysis_col, if_analysis_year):
+def _set_build_kpi_cols(institute, org_dict, if_analysis_col, if_analysis_year):
     """Builds a dict setting selected columns names for the process 
     of building KPIs data.
 
@@ -34,13 +34,14 @@ def _set_build_kpi_cols(institute, org_tup, if_analysis_col, if_analysis_year):
 
     Args:
         institute (str): Institute's name.
-        org_tup (tup): Contains parameters of Institute's organization.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         if_analysis_col (str): Name of the column of IFs in the IFs analysis results.
         if_analysis_year (str): 4 digits-year of IFs analysis.
     Returns:
         (dict): The built dict.
     """
-    final_cols_tup = set_final_col_names(institute, org_tup)
+    final_cols_tup = set_final_col_names(institute, org_dict)
     final_col_dic, depts_col_list = final_cols_tup
 
     build_kpi_cols_dic = {'depts_col_list' : depts_col_list,
@@ -502,7 +503,7 @@ def update_kpi_database(kpi_params, kpi_dict, if_key, depts_col_list):
             if corpus_year in db_dept_kpi_df.columns:
                 db_dept_kpi_df = db_dept_kpi_df.drop(columns=[corpus_year])
             db_dept_kpi_df = db_dept_kpi_df.merge(dept_kpi_df, how="left", on=corpus_year_row_alias,
-                                                  validate=“m:m”)
+                                                  validate="m:m")
         else:
             db_dept_kpi_df = dept_kpi_df
 
@@ -549,11 +550,11 @@ def _set_if_files_params(wf_path, corpus_year):
 
 
 def _save_if_analysis_final_results(new_if_analysis_col, save_params):
-    corpus_year, print_params, institute, org_tup, wf_path, datatype = save_params
+    corpus_year, print_params, institute, org_dict, wf_path, datatype = save_params
     status_values = len(bm_pg.RESULTS_TO_SAVE) * [False]
     results_to_save_dict = dict(zip(bm_pg.RESULTS_TO_SAVE, status_values))
     results_to_save_dict["ifs"] = True
-    final_save_params = [corpus_year, institute, org_tup, wf_path, datatype]
+    final_save_params = [corpus_year, institute, org_dict, wf_path, datatype]
     save_final_results(final_save_params, results_to_save_dict,
                        if_analysis_name=new_if_analysis_col)
     print_step_text(f"{bm_pg.TAB}- Updated full records of KPIs data saved as final results", print_params)
@@ -580,7 +581,8 @@ def if_analysis(params_list, if_most_recent_year, progress_callback=None):
     Args:
         params_list (list): The list composed of the 4 digits year of the corpus (str), \
         of the print parameters (list), of the Institute's name (str), \
-        of the org_tup (tup) that contains parameters of Institute's organization, \
+        of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module, \
         of the full path to working folder (path), the data combination type \
         of corpuses databases (str) and of the dict giving the name of the parsing file \
         for each parsed item.
@@ -595,7 +597,7 @@ def if_analysis(params_list, if_most_recent_year, progress_callback=None):
         of these keys)).
     """
     # Setting params values from params_list
-    corpus_year, print_params, institute, org_tup, wf_path, datatype = params_list[:-1]
+    corpus_year, print_params, institute, org_dict, wf_path, datatype = params_list[:-1]
 
     # Setting input-data path
     final_results_path = set_results_folder_path(wf_path, datatype)
@@ -615,7 +617,7 @@ def if_analysis(params_list, if_most_recent_year, progress_callback=None):
         progress_callback(55)
 
     # Setting useful columns info
-    build_kpi_cols_dic = _set_build_kpi_cols(institute, org_tup, if_analysis_col,
+    build_kpi_cols_dic = _set_build_kpi_cols(institute, org_dict, if_analysis_col,
                                              if_analysis_year)
     if progress_callback:
         progress_callback(60)

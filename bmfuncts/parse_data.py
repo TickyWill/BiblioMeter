@@ -400,15 +400,16 @@ def _compute_col_pub_number(cols, in_left_authorsinst_df, in_left_pub_ids):
     return col_pub_nb, out_left_authorsinst_df, out_left_pub_ids
 
 
-def compute_dedup_pub_number(org_tup, dedup_parsing_dict):
+def compute_dedup_pub_number(org_dict, dedup_parsing_dict):
     """Computes publications numbers resulting from the deduplication of parsing results.
 
     The function builds a dictionary keyed by the tags of Institute's publications as given
-    by the 'org_tup' parameter and valued by corresponding computed number of publications. 
+    by the 'org_dict' arg and valued by corresponding computed number of publications. 
     The total number of publication is given at key "all".
 
     Args:
-        org_tup (tup): Contains Institute parameters.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         dedup_parsing_dict (dict): Parsing results keyed by parsing items \
         given by 'PARSING_ITEMS_LIST' global imported from the package \
         imported as 'bp' and valued by the data (dataframes) of parsing results.
@@ -420,7 +421,9 @@ def compute_dedup_pub_number(org_tup, dedup_parsing_dict):
     pub_id_col = bm_pg.COL_NAMES['pub_id']
 
     # Setting useful Institute's parameters
-    institute_cols = [col for col in org_tup[10] if not org_tup[10][col]]
+    institute_cols_list = org_dict['affils_info']['institute_cols']
+    orphan_drop_dict = dict(zip(institute_cols_list, org_dict['orphan_info']['affils_drop'].values()))
+    institute_select_cols = [col for col in orphan_drop_dict if not orphan_drop_dict[col]]
 
     # Getting useful parsing results
     parsing_pub_df, authaddr_df = [dedup_parsing_dict[key]
@@ -431,7 +434,7 @@ def compute_dedup_pub_number(org_tup, dedup_parsing_dict):
     all_pub_ids = parsing_pub_df[pub_id_col].to_list()
 
     # Computing the number of articles tagged as of the Institute
-    return_tup = _compute_col_pub_number(institute_cols, authaddr_df, all_pub_ids)
+    return_tup = _compute_col_pub_number(institute_select_cols, authaddr_df, all_pub_ids)
     institute_pub_nb, _, _ = return_tup
     return all_pub_nb, institute_pub_nb
 
@@ -711,9 +714,10 @@ def deduplicate_parsing(dedup_params_list, progress_callback=None):
     Returns:
         (tup): !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!.
     """
-    (corpus_year, print_params, institute, org_tup, wf_path, datatype, parse_affil_params_dic,
+    (corpus_year, print_params, institute, org_dict, wf_path, datatype, parse_affil_params_dic,
      dedup_affil_params_dic, parsing_filenames_dict) = dedup_params_list
     parse_base_params_list = [corpus_year, print_params, parse_affil_params_dic, parsing_filenames_dict]
+    affils_filter = org_dict['affils_info']['affils_filter']
 
     print_step_title(f"DEDUPLICATION OF PARSINGS FOR {corpus_year}", print_params)
 
@@ -738,10 +742,10 @@ def deduplicate_parsing(dedup_params_list, progress_callback=None):
 
     if bm_pg.FIRST_BDD==bm_pg.SCOPUS:
         bp_concat_parsing_dict = bp_concatenate_parsing(bp_scopus_parsing_dict, bp_wos_parsing_dict,
-                                                        affil_filter_list=org_tup[3])
+                                                        affil_filter_list=affils_filter)
     else:
         bp_concat_parsing_dict = bp_concatenate_parsing(bp_wos_parsing_dict, bp_scopus_parsing_dict,
-                                                        affil_filter_list=org_tup[3])
+                                                        affil_filter_list=affils_filter)
     concat_parsing_dict = convert_parsing_keys_to_bm(bp_concat_parsing_dict)
     if single_db:
         bp_concat_parsing_dict, concat_parsing_dict = _dedup_concat_single_parsing(bp_concat_parsing_dict,
@@ -761,7 +765,7 @@ def deduplicate_parsing(dedup_params_list, progress_callback=None):
                                                    affil_params_dic=dedup_affil_params_dic)
 
     dedup_parsing_dict = convert_parsing_keys_to_bm(bp_dedup_parsing_dict)
-    dedup_pub_nb, dedup_institute_pub_nb = compute_dedup_pub_number(org_tup, dedup_parsing_dict)
+    dedup_pub_nb, dedup_institute_pub_nb = compute_dedup_pub_number(org_dict, dedup_parsing_dict)
     _dedup_infos= [wf_path, datatype, corpus_year]
     pubs_df = dedup_parsing_dict['pub']
     ids_nb_dict = build_and_save_dedup_db_ids(pubs_df, parsing_path_dict, _dedup_infos)

@@ -125,7 +125,7 @@ def _set_full_doctype_cols_dic(init_doctype_cols_dic):
     return doctype_cols_dic, doctype_cols_keys_dic
 
 
-def _set_doctype_cols_dic(institute, org_tup, corpus_year, if_most_recent_year):
+def _set_doctype_cols_dic(institute, org_dict, corpus_year, if_most_recent_year):
     """Builds a dict setting selected columns names for the process 
     of data for the document-types analysis.
 
@@ -134,7 +134,8 @@ def _set_doctype_cols_dic(institute, org_tup, corpus_year, if_most_recent_year):
 
     Args:
         institute (str): The Institute name.
-        org_tup (tup): Contains parameters of Institute organization.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         corpus_year (str): 4 digits year of the corpus.
         if_most_recent_year (str): Most recent year of impact factors.
     Returns:
@@ -143,7 +144,7 @@ def _set_doctype_cols_dic(institute, org_tup, corpus_year, if_most_recent_year):
         departments (list), the set IF year for the analysis)
     """
     # Setting useful column names from final column names of the publications list data
-    final_cols_tup = set_final_col_names(institute, org_tup)
+    final_cols_tup = set_final_col_names(institute, org_dict)
     final_col_dic, depts_col_list = final_cols_tup
 
     # Setting specific columns names for the impact-factors analysis
@@ -516,13 +517,13 @@ def _build_and_save_doctype_stat(stat_params_list, pub_df_dict,
 
 def _save_doctype_analysis_results(save_params):
     # Setting params values from save_params
-    corpus_year, print_params, institute, org_tup, wf_path, datatype = save_params
+    corpus_year, print_params, institute, org_dict, wf_path, datatype = save_params
 
     txt_len = print_temp_text(f"{bm_pg.TAB}- Saving data per document types as final results...", txt_end=True)
     status_values = len(bm_pg.RESULTS_TO_SAVE) * [False]
     results_to_save_dict = dict(zip(bm_pg.RESULTS_TO_SAVE, status_values))
     results_to_save_dict["doctypes"] = True
-    final_save_params = [corpus_year, institute, org_tup, wf_path, datatype]
+    final_save_params = [corpus_year, institute, org_dict, wf_path, datatype]
     save_final_results(final_save_params, results_to_save_dict)
     print_step_text(f"{bm_pg.TAB}- Data per document types saved as final results",
                     print_params, prev_txt_len=txt_len)
@@ -548,7 +549,8 @@ def doctype_analysis(doc_params_list, if_most_recent_year, progress_callback=Non
     Args:
         doc_params_list (list):  The list composed of the 4 digits year of the corpus (str), \
         of the print parameters (list), of the Institute's name (str), \
-        of the org_tup (tup) that contains parameters of Institute's organization, \
+        of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module, \
         of the full path to working folder (path), the data combination type \
         of corpuses databases (str), of the dict giving the name of the parsing file \
         for each parsed item and of the full path to the folder for saving final results.
@@ -565,13 +567,13 @@ def doctype_analysis(doc_params_list, if_most_recent_year, progress_callback=Non
         where IFs analysis final results are saved).
     """
     # Setting params values from doc_params_list
-    (corpus_year, print_params, institute, org_tup, wf_path,
+    (corpus_year, print_params, institute, org_dict, wf_path,
      datatype, parsing_filenames_dict, final_results_path) = doc_params_list
 
     print_step_text("\nAnalysing publications per document types for the corpus...", print_params)
 
     # Setting useful columns info
-    return_tup = _set_doctype_cols_dic(institute, org_tup, corpus_year, if_most_recent_year)
+    return_tup = _set_doctype_cols_dic(institute, org_dict, corpus_year, if_most_recent_year)
     doctype_cols_dic, doctype_cols_keys_dic, depts_col_list, if_analysis_year = return_tup
     if_analysis_col = doctype_cols_dic['if_analysis_col']
     doctype_cols_tup = (doctype_cols_dic, depts_col_list)

@@ -45,6 +45,7 @@ def _set_dedup_cols_dic():
                       'bp_country_col'     : bm_pg.COL_NAMES['country'][2],
                       'bp_author_id_col'   : bm_pg.COL_NAMES['auth_inst'][1],
                       'bp_norm_affils_col' : bm_pg.COL_NAMES['auth_inst'][4],
+                      'bp_raw_affils_col'  : bm_pg.COL_NAMES['auth_inst'][5],
                       'author_ids_col'     : "Author IDs",
                       'correct_address_col': "Correct address",
                      }
@@ -105,7 +106,7 @@ def _save_empty_false_addr_data(addresses_to_correct_cols, addresses_to_correct_
     # Setting false-addresses empty data
     cols_nb = len(addresses_to_correct_cols)
     empty_data_row = [""] * cols_nb
-    empty_data = [empty_data_row]*10)
+    empty_data = [empty_data_row]*10
     addresses_to_correct_df = pd.DataFrame(empty_data, columns=addresses_to_correct_cols)
     _save_false_addr_data(addresses_to_correct_df, addresses_to_correct_path, corpus_year)
 

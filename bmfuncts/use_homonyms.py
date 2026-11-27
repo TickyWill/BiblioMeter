@@ -26,7 +26,7 @@ from bmfuncts.useful_functs import print_step_text
 from bmfuncts.useful_functs import print_temp_text
 
 
-def _set_use_homonyms_cols(institute, org_tup):
+def _set_use_homonyms_cols(institute, org_dict):
     """Builds a dict setting selected columns names for the process 
     of homonymies resolution.
 
@@ -35,13 +35,14 @@ def _set_use_homonyms_cols(institute, org_tup):
 
     Args:
         institute (str): Institute's name.
-        org_tup (tup): Contains parameters of Institute's organization.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
         (tup): The built dict and the full list of final column names \
         got from the `set_homonym_col_names` function.
     """
     # Setting useful column names from homonyms file
-    homonyms_col_dic = set_homonym_col_names(institute, org_tup)
+    homonyms_col_dic = set_homonym_col_names(institute, org_dict)
 
     use_homonyms_cols_dic = {'hash_id_col'  : bm_pg.COL_HASH['hash_id'],
                              'pub_id_col'   : homonyms_col_dic['pub_id'],
@@ -103,8 +104,9 @@ def solve_homonyms(solve_homonyms_params, in_path, out_path):
 
     Args:
         solve_homonyms_params (list): The list composed of the print parameters (list), \
-        of the Institute's name (str) and of the org_tup (tup) that contains parameters \
-        of Institute's organization used here to set column names for homonyms.
+        of the Institute's name (str) and of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module \
+        used here to set column names for homonyms.
         in_path (path): The full path to the input file of list of publications \
         merged with employees database.
         out_path (path): The full path to the output file for homonyms solving \
@@ -113,12 +115,12 @@ def solve_homonyms(solve_homonyms_params, in_path, out_path):
         (bool): The homonyms' status, True if homonyms are found.
     """
     # Setting parameters value from 'solve_homonyms_params'
-    print_params, institute, org_tup = solve_homonyms_params
+    print_params, institute, org_dict = solve_homonyms_params
 
     print_step_text("\nBuilding data for homonyms resolution...", print_params)
 
     # Setting useful col names
-    use_homonyms_cols_dic, homonyms_cols_list = _set_use_homonyms_cols(institute, org_tup)
+    use_homonyms_cols_dic, homonyms_cols_list = _set_use_homonyms_cols(institute, org_dict)
     homonyms_col = use_homonyms_cols_dic['homonyms_col']
     col_keys = ['lastname_col', 'firstname_col', 'homonyms_col']
     save_cols_list = [use_homonyms_cols_dic[key] for key in col_keys]
@@ -191,16 +193,16 @@ def save_homonyms(save_homonyms_params):
     Args:
         save_homonyms_params (list): The list composed of the 4 digits \
         year of the corpus (str), of the print parameters (list), \
-        of the Institute's name (str), of the org_tup (tup) that contains \
-        parameters of Institute's organization and of the full path \
-        to working folder (path).
+        of the Institute's name (str), of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module \
+        and of the full path to working folder (path).
     """
     # Setting params values from save_homonyms_params
-    corpus_year, print_params, institute, org_tup, wf_path = save_homonyms_params
+    corpus_year, print_params, institute, org_dict, wf_path = save_homonyms_params
     txt_len = print_temp_text(f"{bm_pg.TAB}-Updating history of solved homonyms...", txt_end=True)
 
     # Setting useful col names
-    use_homonyms_cols_dic, _ = _set_use_homonyms_cols(institute, org_tup)
+    use_homonyms_cols_dic, _ = _set_use_homonyms_cols(institute, org_dict)
     col_keys = ['pub_id_col', 'author_id_col', 'mat_col', 'homonyms_col']
     (pub_id_col, author_id_col,
      mat_col, homonyms_col) = [use_homonyms_cols_dic[key] for key in col_keys]
@@ -255,19 +257,19 @@ def set_saved_homonyms(set_homonyms_params, homonyms_status):
     Args:
         set_homonyms_params (list): The list composed of the 4 digits \
         year of the corpus (str), of the print parameters (list), \
-        of the Institute's name (str), of the org_tup (tup) that contains \
-        parameters of Institute's organization and of the full path \
-        to working folder (path).
+        of the Institute's name (str), of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module \
+        and of the full path to working folder (path).
         homonyms_status (bool): True if homonyms exist.
     Returns:
         (bool): Updated homonyms' status.
     """
     # Setting params values from set_homonyms_params
-    corpus_year, print_params, institute, org_tup, wf_path = set_homonyms_params
+    corpus_year, print_params, institute, org_dict, wf_path = set_homonyms_params
     txt_len = print_temp_text(f"{bm_pg.TAB}- Using history of resolved homonyms...", txt_end=True)
 
     # Setting useful col names
-    use_homonyms_cols_dic, _ = _set_use_homonyms_cols(institute, org_tup)
+    use_homonyms_cols_dic, _ = _set_use_homonyms_cols(institute, org_dict)
     col_keys = ['hash_id_col', 'pub_id_col', 'author_id_col', 'mat_col', 'homonyms_col']
     (hash_id_col, pub_id_col, author_id_col,
      mat_col, homonyms_col) = [use_homonyms_cols_dic[key] for key in col_keys]

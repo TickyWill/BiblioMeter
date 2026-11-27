@@ -385,13 +385,14 @@ def save_final_pub_lists(wf_path, corpus_year, results_folder_path):
     return end_message
 
 
-def save_final_ifs(institute, org_tup, wf_path, corpus_year, results_folder_path, if_analysis_name):
+def save_final_ifs(institute, org_dict, wf_path, corpus_year, results_folder_path, if_analysis_name):
     """Saves final results of number of publications per journal 
     with its impact factor for the corpus year.
 
     Args:
         institute (str): Institute's name.
-        org_tup (tup): Contains Institute's parameters.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         wf_path (path): Full path to working folder.
         corpus_year (str): 4 digits year of the corpus.
         results_folder_path (path): Full path to the folder where final \
@@ -403,7 +404,7 @@ def save_final_ifs(institute, org_tup, wf_path, corpus_year, results_folder_path
         the folder where final results have been saved.
     """
     # Setting useful column names aliases
-    _, depts_col_list = set_final_col_names(institute, org_tup)
+    _, depts_col_list = set_final_col_names(institute, org_dict)
 
     # Setting aliases for saving results
     results_sub_folder_alias = bm_pg.ARCHI_RESULTS["impact-factors"]
@@ -500,12 +501,13 @@ def save_final_authors(wf_path, corpus_year, results_folder_path):
     return end_message
 
 
-def save_final_kws(institute, org_tup, wf_path, corpus_year, results_folder_path):
+def save_final_kws(institute, org_dict, wf_path, corpus_year, results_folder_path):
     """Saves final results of number of publications per keyword for the corpus year.
 
     Args:
         institute (str): Institute's name.
-        org_tup (tup): Contains Institute's parameters.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         wf_path (path): Full path to working folder.
         corpus_year (str): 4 digits year of the corpus.
         results_folder_path (path): Full path to the folder where final \
@@ -515,7 +517,7 @@ def save_final_kws(institute, org_tup, wf_path, corpus_year, results_folder_path
         the folder where final results have been saved.
     """
     # Setting useful column names aliases
-    _, depts_col_list = set_final_col_names(institute, org_tup)
+    _, depts_col_list = set_final_col_names(institute, org_dict)
 
     # Setting aliases for saving results
     results_sub_folder_alias = bm_pg.ARCHI_RESULTS["keywords"]
@@ -808,8 +810,9 @@ def save_final_results(params_list, results_to_save_dict, if_analysis_name="None
 
     Args:
         params_list (list): The list composed of the 4 digits year of \
-        the corpus (str), of the Institute's name (str), of the org_tup (tup) \
-        that contains parameters of Institute's organization, \
+        the corpus (str), of the Institute's name (str), \
+        of the organization structure (dict) of the Institute as set through \
+        the `set_org_params` function of the `bmfuncts.config_utils` module, \
         of the full path to working folder (path), and of the data combination type \
         of corpus databases (str).
         results_to_save_dict (dict): Dict keyed by the type of results \
@@ -823,7 +826,7 @@ def save_final_results(params_list, results_to_save_dict, if_analysis_name="None
         the folder where final results have been saved.
     """
     # Setting parameters values from 'params_list'
-    corpus_year, institute, org_tup, wf_path, datatype = params_list
+    corpus_year, institute, org_dict, wf_path, datatype = params_list
 
     # Setting path for saving results
     results_folder_path = set_results_folder_path(wf_path, datatype)
@@ -853,7 +856,7 @@ def save_final_results(params_list, results_to_save_dict, if_analysis_name="None
             print(message)
 
     if results_to_save_dict["ifs"]:
-        message = save_final_ifs(institute, org_tup, wf_path,
+        message = save_final_ifs(institute, org_dict, wf_path,
                                  corpus_year, results_folder_path,
                                  if_analysis_name)
         if verbose:
@@ -866,7 +869,7 @@ def save_final_results(params_list, results_to_save_dict, if_analysis_name="None
             print("\n",message)
 
     if results_to_save_dict["kws"]:
-        message = save_final_kws(institute, org_tup, wf_path,
+        message = save_final_kws(institute, org_dict, wf_path,
                                  corpus_year, results_folder_path)
         if verbose:
             print("\n",message)

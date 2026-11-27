@@ -31,7 +31,7 @@ from bmfuncts.useful_functs import print_temp_text
 from bmfuncts.useful_functs import set_print_same_len
 
 
-def _set_otps_homonyms_cols_dic(institute, org_tup):
+def _set_otps_homonyms_cols_dic(institute, org_dict):
     """Builds a dict setting selected columns names for the process 
     of enhancing the file where homonyms have been resolved.
 
@@ -41,15 +41,16 @@ def _set_otps_homonyms_cols_dic(institute, org_tup):
 
     Args:
         institute (str): The Institute's name.
-        org_tup (tup): Contains the parameters of Institute's organization.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
         (dict): The built dict.
     """
     # Setting useful column names from homonyms file
-    homonyms_col_dic = set_homonym_col_names(institute, org_tup)
+    homonyms_col_dic = set_homonym_col_names(institute, org_dict)
 
     # Setting useful column names from OTPs file
-    otp_col_dic = set_otp_col_names(institute, org_tup)
+    otp_col_dic = set_otp_col_names(institute, org_dict)
 
     otps_homonyms_cols_dic = {'pub_id_col'         : homonyms_col_dic['pub_id'],
                               'author_id_col'      : homonyms_col_dic['author_id'],
@@ -93,12 +94,13 @@ def add_data_val(ws, data_val, df_len, col_letter, xl_idx_base):
     return ws
 
 
-def _set_otps_dept_affil(org_tup, in_df, otps_homonyms_cols_dic):
+def _set_otps_dept_affil(dpt_labels_dict, in_df, otps_homonyms_cols_dic):
     """Replaces the 'dpt_col' column of affiliation department by 'otp_dpt_col'
     new column filled with the department label to be used for the OTP attribution.
 
     Args:
-        org_tup (tup): Contains Institute's parameters.
+        dpt_labels_dict (dict): The Institute's departments info as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         in_df (dataframe): Data of the publications list \
         with a row per Institute's author and their attributes columns.
         otps_homonyms_cols_dic (dict): The dict built through \
@@ -110,9 +112,8 @@ def _set_otps_dept_affil(org_tup, in_df, otps_homonyms_cols_dic):
     def _set_dpt(_dpt_label_list):
         return lambda x: 1 if x in _dpt_label_list else 0
 
-    # Setting institute's parameters
-    dpt_attributs_dict = org_tup[2]
-    dpt_list = list(dpt_attributs_dict.keys())
+    # Setting the list of Institute's departements
+    dpt_list = list(dpt_labels_dict.keys())
 
     # Setting col name values from dept_cols_list
     dpt_col, otp_dpt_col = (otps_homonyms_cols_dic['dpt_col'],
@@ -125,7 +126,7 @@ def _set_otps_dept_affil(org_tup, in_df, otps_homonyms_cols_dic):
     for dept, dg in in_df.groupby(dpt_col):
         if dept not in dpt_list:
             for dpt in dpt_list:
-                if dept in dpt_attributs_dict[dpt][bm_ig.DPT_LABEL_KEY]:
+                if dept in dpt_labels_dict[dpt]:
                     dg[otp_dpt_col] = dpt
         else:
             dg[otp_dpt_col] = dept
@@ -134,7 +135,7 @@ def _set_otps_dept_affil(org_tup, in_df, otps_homonyms_cols_dic):
     # For each department adding a column containing 1 or 0
     # depending on if the author belongs or not to the department
     for dpt in dpt_list:
-        dpt_label_list = dpt_attributs_dict[dpt][bm_ig.DPT_LABEL_KEY]
+        dpt_label_list = dpt_labels_dict[dpt]
         out_df[dpt] = out_df[dpt_col]
         out_df[dpt] = out_df[dpt].apply(_set_dpt(dpt_label_list))
 
@@ -152,7 +153,7 @@ def _set_otps_dept_affil(org_tup, in_df, otps_homonyms_cols_dic):
     return out_df
 
 
-def _add_authors_name_list(org_tup, in_df, otps_homonyms_cols_dic):
+def _add_authors_name_list(dpt_labels_dict, in_df, otps_homonyms_cols_dic):
     """Adds two columns to the dataframe got from the Excel file pointed by 'in_path'.
 
     The columns contain respectively the full name of each author as "NAME, Firstname" 
@@ -165,7 +166,8 @@ def _add_authors_name_list(org_tup, in_df, otps_homonyms_cols_dic):
         - ...".
 
     Args:
-        org_tup (tup): Contains Institute's parameters.
+        dpt_labels_dict (dict): The Institute's departments info as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         in_df (dataframe): Data of the publications list \
         with a row per Institute's author and their attributes columns.
         otps_homonyms_cols_dic (dict): The dict built through \
@@ -176,13 +178,10 @@ def _add_authors_name_list(org_tup, in_df, otps_homonyms_cols_dic):
     # Internal functions
     def _get_dpt_key(dpt_raw):
         return_key = None
-        for key, values in dpt_label_dict.items():
+        for key, values in dpt_labels_dict.items():
             if dpt_raw in values:
                 return_key = key
         return return_key
-
-    # Setting institute's parameters
-    dpt_label_dict = org_tup[1]
 
     # Setting useful col names
     use_keys_list = list(otps_homonyms_cols_dic.keys())[:-1]
@@ -229,38 +228,41 @@ def _enhance_homonyms_file(sub_otp_params, in_path):
 
     Args:
         sub_otp_params (list): The list composed of the print parameters (list), \
-        of the Institute's name (str) and of the org_tup (tup) that contains parameters \
+        of the Institute's name (str) and of the org_dict (dict) giving the parameters \
         of Institute's organization.
         in_path (path): Full path to the file where homonyms have been solved.
     Returns:
         (dataframe): The enhanced data.
     """
     # Setting parameters value from 'sub_otp_params'
-    print_params, institute, org_tup = sub_otp_params
+    print_params, institute, org_dict = sub_otp_params
 
     # Setting useful column names
-    otps_homonyms_cols_dic = _set_otps_homonyms_cols_dic(institute, org_tup)
+    otps_homonyms_cols_dic = _set_otps_homonyms_cols_dic(institute, org_dict)
+
+    # Setting institute's departments info
+    dpt_labels_dict = org_dict['dpts_info']
 
     # Getting data where homonymies have been solved
     solved_homonymies_df = pd.read_excel(in_path)
     solved_homonymies_df = solved_homonymies_df.fillna('')
 
     # Setting the affiliation department for OTPs attribution
-    new_solved_homonymies_df = _set_otps_dept_affil(org_tup, solved_homonymies_df,
+    new_solved_homonymies_df = _set_otps_dept_affil(dpt_labels_dict, solved_homonymies_df,
                                                     otps_homonyms_cols_dic)
     print_step_text(f"{bm_pg.TAB*2}- Column with department for OTPs attribution", print_params)
     print_step_text(f"{bm_pg.TAB*2}- columns for each department of the Institute added", print_params)
 
     # Adding a column with a list of the authors in the file where homonymies
     # have been solved and pointed by in_path
-    final_solved_homonymies_df = _add_authors_name_list(org_tup, new_solved_homonymies_df,
+    final_solved_homonymies_df = _add_authors_name_list(dpt_labels_dict, new_solved_homonymies_df,
                                                         otps_homonyms_cols_dic)
     print_step_text(f"{bm_pg.TAB*2}- Column with co-authors list added", print_params)
 
     return final_solved_homonymies_df
 
 
-def _set_add_otps_cols_dic(institute, org_tup):
+def _set_add_otps_cols_dic(institute, org_dict):
     """Builds a dict setting selected columns names for the process 
     of OTPs attribution.
 
@@ -271,12 +273,13 @@ def _set_add_otps_cols_dic(institute, org_tup):
 
     Args:
         institute (str): The Institute's name (str).
-        org_tup (tup): Contains parameters of Institute's organization.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
         (tup): The built dict and the built full list of final column names.
     """
     # Setting useful column names
-    otp_col_dic = set_otp_col_names(institute, org_tup)
+    otp_col_dic = set_otp_col_names(institute, org_dict)
 
     # Setting useful col names
     add_otps_cols_dic = {'pub_id_col'   : otp_col_dic['pub_id'],
@@ -297,37 +300,29 @@ def _set_input_data(sub_otp_params, in_path):
 
     Useful columns are added to the data got from the EXCEL file where homonyms 
     have been solved by the user and pointed by 'in_path' path through the 
-    `_enhance_homonyms_file` internal function. Also, departments with their 
-    attributes are set from the parameters of the Institute's organization.
+    `_enhance_homonyms_file` internal function.
 
     Args:
         sub_otp_params (list): The list composed of the print parameters (list), \
-        of the Institute's name (str) and of the org_tup (tup) that contains parameters \
+        of the Institute's name (str) and of the org_dict (dict) giving the parameters \
         of Institute's organization.
         in_path (path): Full path to the file where homonyms have been solved.
     Returns:
-        (tup): Composed of the columns data (tup) for the OTPs-attribution process, \
-        of the enhanced data (dataframe) of resolved homonymies, of the attributes (dict) \
-        of the Institute's departments, of these departments (list) and of the departments \
-        among them without labs (list).
+        (tup): Composed of the columns data (tup) for the OTPs-attribution process and \
+        of the enhanced data (dataframe) of resolved homonymies.
     """
     # setting parameters value from 'sub_otp_params'
-    print_params, institute, org_tup = sub_otp_params
+    print_params, institute, org_dict = sub_otp_params
 
     print_step_text(f"{bm_pg.TAB}- Building publications' data from homonyms resolution step...", print_params)
 
     # Setting the selected columns of OTPs data for OTPs-attribution process
-    add_otps_cols_tup = _set_add_otps_cols_dic(institute, org_tup)
+    add_otps_cols_tup = _set_add_otps_cols_dic(institute, org_dict)
 
     # Enhancing file where homonymies have been solved by the user
     init_pub_df = _enhance_homonyms_file(sub_otp_params, in_path)
 
-    # Setting departments from institute's parameters
-    dpt_attributs_dict = org_tup[2]
-    dpt_list = list(dpt_attributs_dict.keys())
-    nolab_depts = org_tup[16]
-
-    return add_otps_cols_tup, init_pub_df, dpt_attributs_dict, dpt_list, nolab_depts
+    return add_otps_cols_tup, init_pub_df
 
 
 def _save_dpt_otp_file(dpt, save_otp_cols_tup, dpt_df, dpt_otp_list, xl_dpt_path):
@@ -431,8 +426,9 @@ def _add_dept_otp(sub_otp_params, in_path, out_path, out_file_base):
 
     Args:
         sub_otp_params (list): The list composed of the print parameters (list), \
-        of the Institute's name (str) and of the org_tup (tup) that contains parameters \
-        of Institute's organization.
+        of the Institute's name (str) and of the organization structure (dict) \
+        of the Institute as set through the `set_org_params` function \
+        of the `bmfuncts.config_utils` module.
         in_path (path): Full path to the file where homonyms have been solved.
         out_path (path): Full path to the files for setting OTPs attributes by the user.
         out_file_base (str): Base for building created-files names.
@@ -440,11 +436,15 @@ def _add_dept_otp(sub_otp_params, in_path, out_path, out_file_base):
         (str): End message recalling out_path.
     """
     # Set parameters value from 'sub_otp_params'
-    print_params = sub_otp_params[0]
+    print_params, org_dict = sub_otp_params[0], sub_otp_params[2]
+
+    # Setting useful Institute's config-parameters for OTPs
+    dpt_labels_dict = org_dict['dpts_info']
+    dpt_list = list(dpt_labels_dict.keys())
+    dpt_otps_dict = org_dict['otps_info']['dpt_level_info']
 
     # Setting input parameters
-    (add_otps_cols_tup, init_pub_df, dpt_attributs_dict,
-     dpt_list, _) = _set_input_data(sub_otp_params, in_path)
+    add_otps_cols_tup, init_pub_df = _set_input_data(sub_otp_params, in_path)
 
     # Setting useful col names and cols list
     add_otps_cols_dic, otp_base_col_list = add_otps_cols_tup
@@ -460,7 +460,7 @@ def _add_dept_otp(sub_otp_params, in_path, out_path, out_file_base):
     # Removing possible spaces in dept name
     enhanced_pub_df[dpt_col] = enhanced_pub_df[dpt_col].apply(lambda _x: _x.strip())
 
-    # Configuring an Excel file per department with the list of OTPs
+    # Configuring an EXCEL file per department with the list of OTPs
     txt_base = "for attributing OTPs per department"
     txt_len = len(txt_base)
     print_dpt_dict = set_print_same_len(sorted(dpt_list))
@@ -470,12 +470,12 @@ def _add_dept_otp(sub_otp_params, in_path, out_path, out_file_base):
         # Setting dpt_df with only pub_ids for which the first author
         # is from the 'dpt' department
         filtre_dpt = False
-        for dpt_value in dpt_attributs_dict[dpt][bm_ig.DPT_LABEL_KEY]:
+        for dpt_value in dpt_labels_dict[dpt]:
             filtre_dpt = filtre_dpt | (enhanced_pub_df[dpt_col]==dpt_value)
         dpt_df = enhanced_pub_df[filtre_dpt].copy()
 
         # Setting the list of OTPs for the 'dpt' department
-        dpt_otp_list = dpt_attributs_dict[dpt][bm_ig.DPT_OTP_KEY]
+        dpt_otp_list = dpt_otps_dict[dpt]
 
         # Setting the full path of the XLSX file for the 'dpt' department
         otp_file_name_dpt = f'{out_file_base}_{dpt}.xlsx'
@@ -576,12 +576,14 @@ def _save_dpt_lab_otp_file(institute, dpt, save_otp_cols_tup, dpt_df,
     wb.save(xl_dpt_path)
 
 
-def _set_otp_lab(otp_sub_params, cols_list, dpt_labs_list, lab_df, lab):
+def _set_otp_lab(institute, nolab_dpts, cols_list, dpt_labs_list, lab_df, lab):
     """Sets the laboratory name to be used for the determination 
     of the OTPs list of the 'lab' laboratory.
 
     Arg:
-        otp_sub_params (list): The list composed of the Institute's name (str) \
+        institute (str): The Institute's name.
+        nolab_dpts (list): The Institute's departments without labs.
+        sub_otp_lab_params (list): The list composed of the Institute's name (str) \
         and of the Institute's departments (list) without labs.
         cols_list (list ): The list composed of the columns names (str) of \
         departments and services.
@@ -593,7 +595,6 @@ def _set_otp_lab(otp_sub_params, cols_list, dpt_labs_list, lab_df, lab):
         (str): The laboratory name to be used for setting the OTPs list.
     """
     # Set parameters value from args
-    institute, nolab_depts = otp_sub_params
     dpt_col, srv_col = cols_list
 
     otp_lab = lab
@@ -606,7 +607,7 @@ def _set_otp_lab(otp_sub_params, cols_list, dpt_labs_list, lab_df, lab):
     else:
         full_dept = "(full-" + dept + ")"
 
-    if dept in nolab_depts:
+    if dept in nolab_dpts:
         otp_lab = full_dept
 
     if "((" in lab:
@@ -623,7 +624,7 @@ def _set_otp_lab(otp_sub_params, cols_list, dpt_labs_list, lab_df, lab):
     return otp_lab
 
 
-def _build_otp_dept_df(otp_sub_params, build_otp_cols_list, dpt_attributs_dict,
+def _build_otp_dept_df(lab_otp_params, build_otp_cols_list,
                        dpt_labs_list, full_df, dpt):
     """Builds a data extracted from 'full_df' data by selecting rows 
     of publications where at least one author is affiliated to the 
@@ -633,13 +634,13 @@ def _build_otp_dept_df(otp_sub_params, build_otp_cols_list, dpt_attributs_dict,
     of the OTPs list through the `_set_otp_lab` internal function.
 
     Args:
-        otp_sub_params (list): The list composed of the Institute's name (str) \
-        and of the Institute's departments (list) without labs.
+        lab_otp_params (list): The list composed of the Institute's name (str), \
+        of the possible labels per department (dict) and of the Institute's departments (list) without labs.
         build_otp_cols_list (list ): The names (str) of the departments column, \
         the services column, the laboratories column and the column of laboratories \
         names to be used for the selection of the OTPs validation list.
-        dpt_attributs_dict (dict): the dict keyed by departments of the Institute \
-        and valued by the list of possible labels of each department.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         dpt_labs_list (list): The list of the laboratories labels of the department.
         full_df (dataframe): The publications data of one row per publication ID \
         with 1 or 0 assigned to each department column depending on if at least \
@@ -653,10 +654,13 @@ def _build_otp_dept_df(otp_sub_params, build_otp_cols_list, dpt_attributs_dict,
     dpt_col, srv_col, lab_col, otp_lab_col = build_otp_cols_list
     sub_cols_list = [dpt_col, srv_col]
 
+    # Setting useful parameters' values from args
+    institute, dpt_labels_dict, nolab_dpts = lab_otp_params
+
     # Setting dpt_df with only pub_ids for which the first author
     # is from the 'dpt' department
     dpt_filter = False
-    for dpt_value in dpt_attributs_dict[dpt][bm_ig.DPT_LABEL_KEY]:
+    for dpt_value in dpt_labels_dict[dpt]:
         dpt_filter = dpt_filter | (full_df[dpt_col]==dpt_value)
     dpt_df = full_df[dpt_filter].copy()
 
@@ -665,7 +669,7 @@ def _build_otp_dept_df(otp_sub_params, build_otp_cols_list, dpt_attributs_dict,
     otp_dpt_df = pd.DataFrame(columns=usecols)
     if len(dpt_df):
         for lab, lab_df in dpt_df.groupby(lab_col):
-            otp_lab = _set_otp_lab(otp_sub_params, sub_cols_list,
+            otp_lab = _set_otp_lab(institute, nolab_dpts, sub_cols_list,
                                    dpt_labs_list, lab_df, lab)
             lab_df[otp_lab_col] = otp_lab
             otp_dpt_df = concat_dfs([otp_dpt_df, lab_df])
@@ -722,8 +726,9 @@ def _add_lab_otp(sub_otp_params, in_path, out_path, out_file_base, lab_otps_dict
 
     Args:
         sub_otp_params (list): The list composed of the print parameters (list), \
-        of the Institute's name (str) and of the org_tup (tup) that contains parameters \
-        of Institute's organization.
+        of the Institute's name (str) and of the organization structure (dict) \
+        of the Institute as set through the `set_org_params` function \
+        of the `bmfuncts.config_utils` module.
         in_path (path): Full path to the file where homonyms have been solved.
         out_path (path): Full path to the files for setting OTPs attributes by the user.
         out_file_base (str): Base for building created-files names.
@@ -731,14 +736,16 @@ def _add_lab_otp(sub_otp_params, in_path, out_path, out_file_base, lab_otps_dict
         and valued by dicts keyed by labs and valued by OTPs lists.
     """
     # Set parameters value from 'sub_otp_params'
-    print_params, institute = sub_otp_params[0:2]
+    print_params, institute, org_dict = sub_otp_params
+
+    # Setting useful Institute's config-parameters for OTPs
+    dpt_labels_dict = org_dict['dpts_info']
+    dpt_list = list(dpt_labels_dict.keys())
+    nolab_dpts = org_dict['otps_info']['lab_level_info']['nolab_dpts']
+    lab_otp_params = [institute, dpt_labels_dict, nolab_dpts]
 
     # Setting input parameters
-    (add_otps_cols_tup, init_pub_df, dpt_attributs_dict,
-     dpt_list, nolab_depts) = _set_input_data(sub_otp_params, in_path)
-
-    # Setting otp_sub_params
-    otp_sub_params = [institute, nolab_depts]
+    add_otps_cols_tup, init_pub_df = _set_input_data(sub_otp_params, in_path)
 
     # Setting useful col names and cols list
     add_otps_cols_dic, otp_base_col_list = add_otps_cols_tup
@@ -769,9 +776,8 @@ def _add_lab_otp(sub_otp_params, in_path, out_path, out_file_base, lab_otps_dict
 
         # Setting the data with pub info and list of OTPs
         # for the 'dpt' department
-        otp_dpt_df = _build_otp_dept_df(otp_sub_params, build_otp_cols_list,
-                                        dpt_attributs_dict, dpt_labs_list,
-                                        full_pub_df, dpt)
+        otp_dpt_df = _build_otp_dept_df(lab_otp_params, build_otp_cols_list,
+                                        dpt_labs_list, full_pub_df, dpt)
 
         # Setting the full path of the XLSX file for the 'dpt' department
         otp_file_name_dpt = f'{out_file_base}_{dpt}.xlsx'
@@ -794,13 +800,13 @@ def add_otp(otp_params, in_path, out_path, out_file_base):
     Depending on the specified level:
     - The files are created through the `_add_dept_otp` or `_add_lab_otp` \
     internal functions.
-    - The OTPs information are got through 'org_tup' parameter or `set_lab_otps` \
+    - The OTPs information are got through 'org_dict' parameter or `set_lab_otps` \
     function imported from `bmfuncts.build_otps_info` module.
 
     Args:
         otp_params (list): The list composed of the print parameters (list), of the \
-        Institute's name (str) and of the org_tup (tup) that contains parameters \
-        of Institute's organization.
+        Institute's name (str) and of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module.
         in_path (path): Full path to the file where homonyms have been solved.
         out_path (path): Full path to the files for setting OTPs attributes by the user.
         out_file_base (str): Base for building created-files names.
@@ -808,15 +814,15 @@ def add_otp(otp_params, in_path, out_path, out_file_base):
         (dict): The OTPs information for the attribution per lab (empty dict if not built).
     """
     # Setting useful parameters value from 'otp_params'
-    print_params, org_tup = otp_params[0], otp_params[2]
+    print_params, org_dict = otp_params[0], otp_params[2]
     sub_otp_params = otp_params[:-1]
 
     print_step_text("\nBuilding data for attributing OTPs...", print_params)
 
     # Setting institute's parameters
-    otp_level = org_tup[11]
+    otps_level = org_dict['otps_info']['otps_level']
 
-    if otp_level=="LAB":
+    if otps_level=="LAB":
         lab_otps_dict = set_lab_otps(otp_params)
         _add_lab_otp(sub_otp_params, in_path, out_path, out_file_base, lab_otps_dict)
     else:

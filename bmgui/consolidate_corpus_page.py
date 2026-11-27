@@ -264,7 +264,7 @@ def _launch_recursive_year_search_try(self, master, year_select, progress_callba
                              master.print_params)
 
             # Setting master params list
-            base_params_list = [master.print_params, master.institute, master.org_tup, master.wf_path,
+            base_params_list = [master.print_params, master.institute, master.org_dict, master.wf_path,
                                 master.datatype, master.parsing_filenames_dict]
 
             # Setting the list of useful params values selected by the user
@@ -440,7 +440,7 @@ def _launch_resolution_homonymies_try(master, year_select, progress_callback):
         if os.path.isfile(merge_path):
             _progress_callback(20)
             # Creating the files for homonyms resolution by the user
-            solve_homonyms_params = [master.print_params, master.institute, master.org_tup]
+            solve_homonyms_params = [master.print_params, master.institute, master.org_dict]
             homonyms_status = solve_homonyms(solve_homonyms_params, merge_path,
                                              homonyms_file_path)
             _progress_callback(80)
@@ -449,7 +449,7 @@ def _launch_resolution_homonymies_try(master, year_select, progress_callback):
                 # Using the available history of homonyms resolution by the user
                 # in the files for homonyms resolution
                 set_homonyms_params = [year_select, master.print_params, master.institute,
-                                       master.org_tup, master.wf_path]
+                                       master.org_dict, master.wf_path]
                 homonyms_status = set_saved_homonyms(set_homonyms_params, homonyms_status)
             _progress_callback(100)
 
@@ -591,7 +591,7 @@ def _launch_add_otp_try(master, year_select, progress_callback):
         if os.path.isfile(homonyms_file_path):
             # Setting the list of useful params values selected by the user
             full_params = [year_select, master.print_params, master.institute,
-                           master.org_tup, master.wf_path]
+                           master.org_dict, master.wf_path]
 
             # Saving the homonyms resolved by the user
             save_homonyms(full_params)
@@ -643,7 +643,7 @@ def _launch_add_otp_try(master, year_select, progress_callback):
         progress_callback(progress_bar_state_init)
 
     # Getting institute's parameters
-    dpt_label_list = list(master.org_tup[1].keys())
+    dpt_list = list(master.org_dict['dpts_info'].keys())
 
     # Setting dialogs and checking answers
     # for ad-hoc use of '_add_otp_try' internal function
@@ -657,7 +657,7 @@ def _launch_add_otp_try(master, year_select, progress_callback):
         otp_path_status = os.path.exists(otp_folder_path)
         if otp_path_status:
             otp_files_status_list = []
-            for dpt_label in dpt_label_list:
+            for dpt_label in dpt_list:
                 dpt_otp_file_name = otp_file_base + f'_{dpt_label}.xlsx'
                 dpt_otp_file_path = otp_folder_path / Path(dpt_otp_file_name)
                 otp_files_status_list.append(not dpt_otp_file_path.is_file())
@@ -755,7 +755,7 @@ def _launch_pub_list_conso_try(master, year_select, progress_callback):
             _progress_callback(20)
             # Setting the list of useful params values selected by the user
             conso_params_list = [year_select, master.print_params, master.institute,
-                                 master.org_tup, master.wf_path, master.datatype]
+                                 master.org_dict, master.wf_path, master.datatype]
 
             # Consolidating publications list
             conso_tup = build_final_pub_list(conso_params_list)

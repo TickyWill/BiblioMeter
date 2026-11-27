@@ -406,7 +406,7 @@ def _add_other_ext(init_merge_df, init_orphan_df, others_path, cols_list, print_
     return new_merge_df, new_orphan_df
 
 
-def _change_col_names(institute, org_tup, merge_df, orphan_df):
+def _change_col_names(institute, org_dict, merge_df, orphan_df):
     """Renames the columns of the two data passed as args according to conversion dicts.
 
     The conversion dicts are built through the  the `build_col_conversion_dic` function 
@@ -414,7 +414,8 @@ def _change_col_names(institute, org_tup, merge_df, orphan_df):
 
     Args:
         institute (str): Institute's name.
-        org_tup (tup): Contains Institute's parameters.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         merge_df (dataframe): The data of the publications list \
         with one row per author with attributes as Institute's employee.
         orphan_df (dataframe): The data of the publications list \
@@ -423,7 +424,7 @@ def _change_col_names(institute, org_tup, merge_df, orphan_df):
         (tup): The  two data with renamed columns.
     """
     #  Setting useful col names
-    col_rename_tup = build_col_conversion_dic(institute, org_tup)
+    col_rename_tup = build_col_conversion_dic(institute, org_dict)
     orphan_col_rename_dic = col_rename_tup[0]
     merge_col_rename_dic = col_rename_tup[1]
 
@@ -433,7 +434,7 @@ def _change_col_names(institute, org_tup, merge_df, orphan_df):
     return merge_df, orphan_df
 
 
-def _split_orphan(org_tup, merge_folder_path, orphan_path, orphan_file, orphan_df, verbose=False):
+def _split_orphan(org_dict, merge_folder_path, orphan_path, orphan_file, orphan_df, verbose=False):
     """Splits the publications list with one row per author that has not been identified 
     as Institute employees.
 
@@ -446,7 +447,8 @@ def _split_orphan(org_tup, merge_folder_path, orphan_path, orphan_file, orphan_d
     is given by 'orphan_path'.
 
     Args:
-        org_tup (tup): Contains Institute parameters.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         merge_folder_path (path): Full path to working folder.
         orphan_file (str): File name of the xlsx file of the publications list \
         with one row per author that has not been identified as Institute employee.
@@ -456,6 +458,8 @@ def _split_orphan(org_tup, merge_folder_path, orphan_path, orphan_file, orphan_d
     Returns:
         (dataframe): The publications' list with authors \
         not found in the employees' data.
+    Note:
+        ToDo: To check if main column index of Institute's column names should be used instead of '0'.
     """
     # Internal function
     def _save_inst_col_df(_inst_col, df_to_save):
@@ -470,14 +474,15 @@ def _split_orphan(org_tup, merge_folder_path, orphan_path, orphan_file, orphan_d
             print(message)
 
     # Setting useful column names list and dropping status
-    inst_col_list = org_tup[4]
-    orphan_drop_dict = org_tup[10]
+    institute_cols_list = org_dict['affils_info']['institute_cols']
+    orphan_drop_dict = dict(zip(institute_cols_list,
+                            org_dict['orphan_info']['affils_drop'].values()))
 
-    # Creating, and saving as a XLSX file, orphan authors for each Institute subdivision
+    # Creating, and saving as a XLSX file, orphan authors for each Institute's subdivision
     institute_df = orphan_df.copy()
     new_orphan_df = orphan_df.copy()
     dropped_indexes = set()
-    for inst_col in inst_col_list[1:]:
+    for inst_col in institute_cols_list[1:]:
         inst_col_df = orphan_df[orphan_df[inst_col]==1]
         _save_inst_col_df(inst_col, inst_col_df)
         indexes_to_drop = list(set(inst_col_df.index) - dropped_indexes)
@@ -485,7 +490,7 @@ def _split_orphan(org_tup, merge_folder_path, orphan_path, orphan_file, orphan_d
         dropped_indexes = set(inst_col_df.index)
         if orphan_drop_dict[inst_col]:
             new_orphan_df = new_orphan_df.drop(inst_col_df.index)
-    _save_inst_col_df(inst_col_list[0], institute_df)
+    _save_inst_col_df(institute_cols_list[0], institute_df)
     _save_inst_col_df("all_undrop", new_orphan_df)
     return new_orphan_df
 
@@ -575,11 +580,8 @@ def _init_year_search(search_dfs, wf_path, print_params, add_ext_cols_list,
         and of the data (dataframe) of publications with one row per authors affiliated \
         to the Institute.
         wf_path (path): The full path to working folder.
-        print_params (list): Composed of the 4 digits year of the corpus (str), of the parameters (list) \
-        for the `print_step_text` function imported from the `bmfuncts.useful_functs` module, \
-        of the Institute's name (str), of the org_tup (tup) that contains parameters of Institute's \
-        organization, of the full path to working folder (path), of the data combination type \
-        of corpuses databases (str), and of the dict giving the name of the parsing file for each parsed item.
+        print_params (list): The parameters for the `print_step_text` function imported \
+        from the `bmfuncts.useful_functs` module.
         add_ext_cols_list (list): The useful columns' names parameters as built through \
         the `_set_merge_cols_lists` internal function.
         progress_params (list): Composed of the function for updating the status of the ProgressBar \
@@ -642,11 +644,8 @@ def _previous_year_search(search_dfs, wf_path, print_params, progress_params,
         search_dfs (list): Composed of the employees' data (dataframe) of a year \
         and of the previous merge-data (dataframe) and of the previous orphan-data (dataframe).
         wf_path (path): The full path to working folder.
-        print_params (list): Composed of the 4 digits year of the corpus (str), of the parameters (list) \
-        for the `print_step_text` function imported from the `bmfuncts.useful_functs` module, \
-        of the Institute's name (str), of the org_tup (tup) that contains parameters of Institute's \
-        organization, of the full path to working folder (path), of the data combination type \
-        of corpuses databases (str), and of the dict giving the name of the parsing file for each parsed item.
+        print_params (list): The parameters for the `print_step_text` function imported \
+        from the `bmfuncts.useful_functs` module.
         progress_params (list): Composed of the function for updating the status of the ProgressBar \
         tkinter widget and of the initial status (int) of ProgressBar tkinter widget and of \
         the increment unit (int) of the status of the ProgressBar tkinter widget.
@@ -704,8 +703,8 @@ def _enhance_search_results(search_results, empl_dict, years, sub_params_list,
         years (list): The years list for recursive search in the employees' database.
         sub_params_list (list): Composed of the 4 digits year of the corpus (str), of the parameters (list) \
         for the `print_step_text` function imported from the `bmfuncts.useful_functs` module, \
-        of the Institute's name (str) and of the org_tup (tup) that contains parameters of Institute's \
-        organization.
+        of the Institute's name (str) and of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module.
         cols_info_list (list): The useful columns' names parameters as built through \
         the `_set_merge_cols_lists` internal function.
         progress_params (list): Composed of the function for updating the status of the ProgressBar \
@@ -719,7 +718,7 @@ def _enhance_search_results(search_results, empl_dict, years, sub_params_list,
     progress_callback, search_progress_bar_state, step = progress_params
 
     # Setting parameters' value from args
-    corpus_year, print_params, institute, org_tup = sub_params_list
+    corpus_year, print_params, institute, org_dict = sub_params_list
     reshape_cols_list, add_job_cols_list, add_ref_cols_list = cols_info_list
     pub_id_col, initials_col = reshape_cols_list
 
@@ -750,7 +749,7 @@ def _enhance_search_results(search_results, empl_dict, years, sub_params_list,
         progress_callback(search_progress_bar_state + step * 10)
 
     # Renaming column names in merge_df' and 'orphan_df' data
-    merge_df, orphan_df = _change_col_names(institute, org_tup, merge_df, orphan_df)
+    merge_df, orphan_df = _change_col_names(institute, org_dict, merge_df, orphan_df)
     print_step_text(f"{bm_pg.TAB*2}- Columns renamed with final names", print_params)
 
     enhanced_results = [merge_df, orphan_df]
@@ -772,8 +771,9 @@ def _build_and_save_final_search_results(enhanced_results, sub_params_list, merg
         enhanced_results (list): Composed of the merge-data (dataframe) and of the orphan-data (dataframe) \
         enhanced through the `_enhance_search_results` internal function.
         sub_params_list (list): Composed of the parameters (list) for the `print_step_text` function \
-        imported from the `bmfuncts.useful_functs` module, of the Institute's name (str) and of \
-        the org_tup (tup) that contains parameters of Institute's organization.
+        imported from the `bmfuncts.useful_functs` module, of the Institute's name (str) and \
+        of the organization structure (dict) of the Institute as set through the `set_org_params` \
+        function of the `bmfuncts.config_utils` module.
         merge_paths (list): The full paths to (1) the folder where the built data are saved and \
         (2, 3 and 4) the files for saving the final merge-data, the final orphan-data \
         and the built Hash-IDs data.
@@ -789,25 +789,25 @@ def _build_and_save_final_search_results(enhanced_results, sub_params_list, merg
     progress_callback, search_progress_bar_state, step = progress_params
 
     # Setting parameters' value from args
-    print_params, institute, org_tup = sub_params_list
+    print_params, institute, org_dict = sub_params_list
     merge_folder_path, merge_path, orphan_path, hash_id_path = merge_paths
 
     # Setting the results to further enhance before to be saved
     merge_df, orphan_df = enhanced_results
 
     # Setting local parameters
-    orphan_split_status = org_tup[9]
+    orphan_split_status = org_dict['orphan_info']['split_status']
 
     # Splitting orphan data in subdivisions of Institute when indicated
     if orphan_split_status:
         split_orphan_df = orphan_df.copy()
-        orphan_df = _split_orphan(org_tup, merge_folder_path, orphan_path, orphan_file, split_orphan_df)
+        orphan_df = _split_orphan(org_dict, merge_folder_path, orphan_path, orphan_file, split_orphan_df)
         print_step_text(f"{bm_pg.TAB*2}- Not-found authors split in the specified subdivisions", print_params)
     if progress_callback:
         progress_callback(search_progress_bar_state + step * 15)
 
     # Creating universal identifiers of publications independent of data extraction
-    final_return_tup = create_hash_id(institute, org_tup, merge_df, orphan_df)
+    final_return_tup = create_hash_id(institute, org_dict, merge_df, orphan_df)
     final_merge_df, final_orphan_df, hash_id_df, hash_id_nb = final_return_tup
 
     # Saving the data
@@ -862,8 +862,9 @@ def recursive_year_search(*, orphan_file, merge_paths, empl_dict, params_list, p
         and valued by the employees data for each year.
         params_list (list): Composed of the 4 digits year of the corpus (str), of the parameters (list) \
         for the `print_step_text` function imported from the `bmfuncts.useful_functs` module, \
-        of the Institute's name (str), of the org_tup (tup) that contains parameters of Institute's \
-        organization, of the full path to working folder (path), of the data combination type \
+        of the Institute's name (str), of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module, \
+        of the full path to working folder (path), of the data combination type \
         of corpuses databases (str), and of the dict giving the name of the parsing file for each parsed item.
         progress_params (list): Composed of the function for updating the status of the ProgressBar tkinter widget \
         and of the initial status of ProgressBar tkinter widget (optional, default: None).
@@ -873,7 +874,7 @@ def recursive_year_search(*, orphan_file, merge_paths, empl_dict, params_list, p
         (bool): The empty status of the publications list with authors not found in the employees' data.
     """
     # Setting parameters values from params_list
-    corpus_year, print_params, institute, org_tup, wf_path = params_list[0:5]
+    corpus_year, print_params, institute, org_dict, wf_path = params_list[0:5]
 
     print_step_text("\nMerge publications authors and employees information...", print_params)
 
@@ -932,14 +933,14 @@ def recursive_year_search(*, orphan_file, merge_paths, empl_dict, params_list, p
                     print_params, prev_txt_len=txt_len)
 
     print_step_text(f"\n{bm_pg.TAB}- Enhancing search results...", print_params)
-    sub_params_list = [corpus_year, print_params, institute, org_tup]
+    sub_params_list = [corpus_year, print_params, institute, org_dict]
     cols_info_list = [reshape_cols_list, add_job_cols_list, add_ref_cols_list]
     search_results = [merge_df, orphan_df]
     enhanced_results = _enhance_search_results(search_results, empl_dict, search_years, sub_params_list,
                                                cols_info_list, end_search_progress_params)
 
     print_step_text(f"\n{bm_pg.TAB}- Building and saving final search results...", print_params)
-    sub_params_list = [print_params, institute, org_tup]
+    sub_params_list = [print_params, institute, org_dict]
     orphan_status = _build_and_save_final_search_results(enhanced_results, sub_params_list, merge_paths,
                                                          orphan_file, end_search_progress_params)
 

@@ -212,107 +212,107 @@ def _get_institute_config(institute, wf_path):
     return institute_org_dict
 
 
-def _build_depts_attributes(institute_org_dict):
-    """Builds the specific attributes for each department of the Institute 
-    including itself.
+def _build_affils_info(institute_org_dict):
+    """Builds the dict giving the Institute's affiliations info.
+
+    The structure of dict is as follows:
+    - 'affils_filter' key = the list of tuples giving, for each potential normalized label (str) of affiliation, \
+    the column name (str) in the output files that will be used to select the Institute's authors:
+        ex: [("LITEN Inst","LITEN"), ("INES Site","INES")];
+    - 'institute_cols' key = the list of the columns names (str) that will be used to select the Institute's authors;
+    - 'main_affil_idx' key = the index of the main affiliation among the tuples at 'affils_filter' key for \
+    the Institute's authors;
+    - 'institute_main_col' key = the main column name (str) which index is givin at 'main_affil_idx' key \
+    in the list given at 'institute_cols' key;
+    - 'main_affil_status' key = the status of the combination of the tuples at 'affils_filter' key to select \
+    the Institute's authors.
 
     Args:
-        institute_org_dict (dict): The parameters of the Institute's organisation \
-        as set through the `_get_institute_config` internal function.
-    Returns:
-        (tup): Composed of the dict giving the column name for each department, \
-        of the dict giving the list of historical labels (str) for each department \
-        and of the dict giving the list (str) of OTPs for each department.
+        institute_org_dict (hierarchical dict): The orgnization information of the Institute as built \
+        through the `_get_institute_config` function of the same module.
+    returns:
+        (hierarchical dict): The built dict.
     """
-    dpt_label_key = bm_ig.DPT_LABEL_KEY
-    dpt_otp_key = bm_ig.DPT_OTP_KEY
+    affils_info_dict = institute_org_dict["AFFILS_INFO_DICT"]
+    affils_info_dict['affils_filter'] = [tuple(x) for x in institute_org_dict["AFFILS_INFO_DICT"]['affils_filter']]
+    affils_info_dict["institute_cols"] = [tup[1] for tup in affils_info_dict['affils_filter']]
+    institute_main_idx = institute_org_dict["AFFILS_INFO_DICT"]['main_affil_idx']
+    affils_info_dict["institute_main_col"] = affils_info_dict["institute_cols"][institute_main_idx]
+    return affils_info_dict
 
-    col_names_dpt = institute_org_dict["COL_NAMES_DPT"]
-    dpt_label_dict = institute_org_dict["DPT_LABEL_DICT"]                           # Check if this parameter is used by itself or if it is included in dpt_attributes_dict
-    dpt_otp_dict = institute_org_dict["DPT_OTP_DICT"]
-    dpt_attributes_dict = {}
-    for dpt in list(col_names_dpt.keys())[:-1]:
-        dpt_attributes_dict[dpt] = {}
-        dpt_attributes_dict[dpt][dpt_label_key] = dpt_label_dict[dpt]
-        dpt_attributes_dict[dpt][dpt_otp_key] = dpt_otp_dict[dpt]
 
-    dpt_otp_list = list(itt_chain.from_iterable([dpt_otp_df[dpt_otp_key]
-                                                 for dpt_otp_df in dpt_attributes_dict.values()]))
-    dpt_otp_list = list(set(dpt_otp_list))
-    dpt_attributes_dict['DIR'] = {dpt_label_key: dpt_label_dict['DIR'],
-                                  dpt_otp_key  : dpt_otp_list}
-    for dpt in col_names_dpt.keys():
-        dpt_attributes_dict[dpt][dpt_otp_key] += [bm_ig.INVALIDE]
-    return col_names_dpt, dpt_otp_dict, dpt_attributes_dict
+def _build_otps_info(institute_org_dict):
+    """Builds the dict giving the Institute's OTPs info.
 
+    The structure of dict is as follows:
+    - 'otps_level' key = the level (uppercase str) at wich the OTPs are attributed \
+    (either at lab. or dept. level);
+    - 'lab_level_info' key = the file info (dict) giving the info for predefining OTPs per laboratory \
+    before the selection by the user as follows:
+        - at 'otps_file' key, the name of the input file of OTPs defined down to the lab.
+        - at 'otps_sheet' key, the name of the sheet to be read in the input file of OTPs.
+        - at 'otps_header' key, the lines number of the header in the input file of OTPs.
+        - at 'otps_cols' key, the column names to be read in the input file of OTPs.
+        - at 'nolab_dpts' key, the list of departments that have not lab-OTPs available.
+    - 'dept_level_info' key = the info (dict) keyed by departement name including the Institute's head \
+    and valued by the OTPs (list) for predefining OTPs per department before the selection by the user.
+
+    Args:
+        institute_org_dict (hierarchical dict): The orgnization information of the Institute as built \
+        through the `_get_institute_config` function of the same module.
+    returns:
+        (hierarchical dict): The built dict.
+    """
+    otps_info_dict = institute_org_dict["OTPS_INFO_DICT"]
+    dpt_otps_dict = otps_info_dict['dpt_level_info']
+    dpt_col_list = list(institute_org_dict["DPT_LABELS_DICT"].keys())
+    dir_col_name = dpt_col_list[-1]
+    dpt_otps_dict[dir_col_name] = list(set(itt_chain.from_iterable(dpt_otps_dict.values())))
+    dpt_otps_list = [otps + [bm_ig.INVALIDE] for otps in dpt_otps_dict.values()]
+    otps_info_dict['dpt_level_info'] = dict(zip(dpt_col_list, dpt_otps_list))
+    return otps_info_dict
 
 
 def set_org_params(institute, wf_path):
-    """Sets the parameters of the organization structure for the Institute.
+    """Sets the parameters of the Institute's organization.
 
-    For that, it uses the configuration dict returned by the `_get_institute_config`
-    function of the same module. The set parameters are returned in a tuple as follows:
+    For that, it uses the configuration dict returned by the `_get_institute_config` 
+    function of the same module. The set parameters are returned in a dict as follows:
 
-    - index 0 = the dict giving the column name (str) for each department (str).
-    - index 1 = the dict giving the list of historical labels (str) for each department (str).
-    - index 2 = the dict giving the list of attributes (OTPs, str) for each department (str) \
-    built through the `_build_depts_attributes` internal function.
-    - index 3 = the list of tuples giving the potential labels (str) of the Institute \
-    in the authors affiliations associated with the country (str) that will be used to filter \
-    the authors affiliated to the Institute:
-        ex: [("LITEN","France"), ("INES","France")].
-    - index 4 = the list of columns names (str) that will be used for each of the potential labels \
-    of the Institute filtering the authors affiliated to the Institute.
-    - index 5 = the status (bool) of the impact factors database:
-        - True, if the database specific to the Institute will be used;
-        - False, if a general database will be used.
-    - index 6 = the list of document types (str) for which the impact factors are not analyzed.
-    - index 7 = the index of the main institution among the tuples at index 3.
-    - index 8 = the status of the combination of the tuples at index 3.
-    - index 9 = the status of splitting the file of list of publications with one row per author \
-    that has not been identified as Institute employee.
-    - index 10 = the status of dropping particular affiliation authors in the file of list of \
-    publications with one row per author that has not been identified as Institute employee.
-    - index 11 = the level at which the OTPs are predefined before final set by the user.
-    - index 12 = the name of the database file of OTPs per department, service and labs.
-    - index 13 = the name of the sheet to be read in the database file of OTPs.
-    - index 14 = the lines number of the header in the database file of OTPs.
-    - index 15 = the column names to be read in the database file of OTPs.
-    - index 16 = the list of departments that have not lab-OTPs available.
+    - 'dpts_info' key = the dict keyed by the departments' names (str) including the Institute's head \
+    and used as column name in the output files, and valued by the historical labels (list of str) \
+    for each department (str);
+    - At 'affils_info' key = the dict giving the Institute's affiliations info as built through \
+    the `_build_affils_info` internal function;
+    - 'orphan_info' key = the dict giving:
+        - at 'split_status' key, the status (bool) of splitting the publications' data \
+        with one row per author that has not been identified as Institute's employee;
+        - at 'affils_drop' key, the info (dict) giving as values the status (bool) of dropping authors \
+        with particular affiliations (keys) in the publications' list with one row per author \
+        that has not been identified as Institute's employee.
+    - 'otps_info' key = the dict giving the Institute's OTPs info as built through \
+    the `_build_otps_info` internal function.
+    - 'ifs_info' key = the dict giving:
+        - at 'inst_ifs_status' key, the status (bool) of the impact-factors source:
+            - True, if the IFs file specific to the Institute will be used;
+            - False, if a general IFs file will be used.
+        - at 'noif_doctypes' key, the list of document types (str) for which the impact factors are not analyzed.
 
     Args:
         institute (str): The Institute's name.
         wf_path (path): The full path to the working folder.
     Returns:
-        (tup): A tuple of the 9 set parameters.
+        (hierarchical dict): The built dict.
     """
     institute_org_dict = _get_institute_config(institute, wf_path)
 
-    (col_names_dpt, dpt_label_dict,
-     dpt_attributes_dict) = _build_depts_attributes(institute_org_dict)
-    institutions_filter_list = [tuple(x) for x in institute_org_dict["INSTITUTIONS_FILTER_LIST"]]
-    institute_cols_list = [tup[1] for tup in institutions_filter_list]
-    if_db_status = institute_org_dict["IF_DB_STATUS"]
-    no_if_doctype_keys_list = institute_org_dict["NO_IF_DOCTYPE_KEYS_LIST"]
-    institute_main_idx = institute_org_dict["MAIN_INSTITUTION_IDX"]
-    and_institute_status = institute_org_dict["MAIN_INSTITUTION_STATUS"]
-    orphan_split_status = institute_org_dict["ORPHAN_SPLIT_STATUS"]
-    orphan_drop_dict = dict(zip(institute_cols_list,
-                                institute_org_dict["AFFIL_DROP_DICT"].values()))
-    otps_level = institute_org_dict["OTPS_LEVEL"]
-    lab_otps_bdd = institute_org_dict["LAB_OTPS_BDD"]
-    otps_sheet = institute_org_dict["OTPS_SHEET"]
-    otps_header = institute_org_dict["OTPS_HEADER"]
-    otps_cols = institute_org_dict["OTPS_COL"]
-    nolab_depts = institute_org_dict["NO_LAB_DEPTS"]
-
-    return_tup = (col_names_dpt, dpt_label_dict, dpt_attributes_dict,
-                  institutions_filter_list, institute_cols_list,
-                  if_db_status, no_if_doctype_keys_list,
-                  institute_main_idx, and_institute_status, orphan_split_status,
-                  orphan_drop_dict, otps_level, lab_otps_bdd,
-                  otps_sheet, otps_header, otps_cols, nolab_depts)
-    return return_tup
+    org_dict = {'dpts_info'  : institute_org_dict["DPT_LABELS_DICT"],
+                'affils_info': _build_affils_info(institute_org_dict),
+                'orphan_info': institute_org_dict["ORPHAN_INFO_DICT"],
+                'otps_info'  : _build_otps_info(institute_org_dict),
+                'ifs_info'   : institute_org_dict["IFS_INFO_DICT"],
+                }
+    return org_dict
 
 
 def _build_institute_file_name(institute, file_base):

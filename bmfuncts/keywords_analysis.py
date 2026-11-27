@@ -239,16 +239,17 @@ def keywords_analysis(params_list, progress_callback=None):
 
     Args:
         params_list (list):  The list composed of the Institute's name (str), \
-        the org_tup (tup) that contains parameters of Institute's organization, \
-        the full path to working folder (path), the data combination type \
-        of corpuses databases (str) and the 4 digits year of the corpus (str).
+        of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module, \
+        of the full path to working folder (path), the data combination type \
+        of corpuses databases (str) and of the 4 digits year of the corpus (str).
         progress_callback (function): Function for updating ProgressBar \
         tkinter widget status (default = None).
     Returns:
         (path): Full path to the folder where results of keywords analysis are saved.
     """
     # Setting parameters values from params_list
-    (corpus_year, print_params, institute, org_tup, wf_path, datatype,
+    (corpus_year, print_params, institute, org_dict, wf_path, datatype,
      parsing_filenames_dict) = params_list
 
     # Setting input-data path
@@ -265,7 +266,7 @@ def keywords_analysis(params_list, progress_callback=None):
     weight_col_alias = bm_pg.COL_NAMES_ADD['weight']
 
     # Setting useful column names
-    final_col_dic, depts_col_list = set_final_col_names(institute, org_tup)
+    final_col_dic, depts_col_list = set_final_col_names(institute, org_dict)
     final_pub_id_col = final_col_dic['pub_id']
     if progress_callback:
         progress_callback(15)
@@ -299,7 +300,7 @@ def keywords_analysis(params_list, progress_callback=None):
                         keywords_col_alias, weight_col_alias]
         _create_kw_analysis_data(institute, corpus_year, pub_df, kw_type, kw_df, kw_cols_list,
                                  kw_analysis_folder_path)
-        print_step_text(f"\n{bm_pg.TAB}Keywords of all types and all departments saved",
+        print_step_text(f"\n{bm_pg.TAB}Keywords of {kw_type} type for all departments saved",
                         print_params)
 
         # Updating progress bar state
@@ -311,7 +312,7 @@ def keywords_analysis(params_list, progress_callback=None):
     status_values = len(bm_pg.RESULTS_TO_SAVE) * [False]
     results_to_save_dict = dict(zip(bm_pg.RESULTS_TO_SAVE, status_values))
     results_to_save_dict["kws"] = True
-    save_params_list = [corpus_year, institute, org_tup, wf_path, datatype]
+    save_params_list = [corpus_year, institute, org_dict, wf_path, datatype]
     save_final_results(save_params_list, results_to_save_dict)
     if progress_callback:
         progress_callback(100)

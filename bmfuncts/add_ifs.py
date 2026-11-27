@@ -19,29 +19,28 @@ import pandas as pd
 import bmfuncts.pub_globals as bm_pg
 from bmfuncts.format_files import format_page
 from bmfuncts.rename_cols import set_final_col_names
-from bmfuncts.rename_cols import set_if_col_names
 from bmfuncts.useful_functs import concat_dfs
 
 
-def _set_add_ifs_col_dic(institute, org_tup, corpus_year):
-    """Builds a dict setting selected columns names for the process
+def _set_add_ifs_col_dic(institute, org_dict, corpus_year):
+    """Builds a dict setting selected columns names for the process 
     of IFs attribution.
 
-    This is done through the combination of column names resulting 
-    from the `set_final_col_names` and `set_if_col_names` functions 
-    imported from the `bmfuncts.rename_cols` module.
+    This is done by combination of column names from the `bm_pg.COL_NAMES_ADD` global 
+    and column names set through the `set_final_col_names`function imported from 
+    the `bmfuncts.rename_cols` module.
 
     Args:
         institute (str): Institute's name.
-        org_tup (tup): Contains Institute's parameters.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         corpus_year (str): 4 digits-year of the corpus.
     Returns:
         (tup): The built dict and the full list of final column names \
         got from the `set_final_col_names` function.
     """
     # Setting useful column names
-    final_col_dic, _ = set_final_col_names(institute, org_tup)
-    if_maj_col_dic = set_if_col_names(institute, org_tup)
+    final_col_dic, _ = set_final_col_names(institute, org_dict)
 
     add_ifs_col_dic = {'year_col'          : final_col_dic['corpus_year'],
                        'pub_id_col'        : final_col_dic['pub_id'],
@@ -51,8 +50,8 @@ def _set_add_ifs_col_dic(institute, org_tup, corpus_year):
                        'issn_col'          : final_col_dic['issn'],
                        'eissn_col'         : bm_pg.COL_NAMES_ADD['e-ISSN'],
                        'corpus_issn_col'   : bm_pg.COL_NAMES_ADD["database ISSN"],
-                       'current_if_col'    : if_maj_col_dic['current_if'],
-                       'corpus_year_if_col': if_maj_col_dic['pub_year_if'],
+                       'current_if_col'    : bm_pg.COL_NAMES_ADD['IF en cours'],
+                       'corpus_year_if_col': bm_pg.COL_NAMES_ADD['IF année publi'],
                        'database_if_col'   : bm_pg.COL_NAMES_ADD['IF clarivate'],
                        'otp_col'           : final_col_dic['otp'],
                        'new_otp_col'       : bm_pg.COL_NAMES_ADD['final OTP'],
@@ -65,13 +64,14 @@ def _set_add_ifs_col_dic(institute, org_tup, corpus_year):
     return add_ifs_col_dic, base_col_list
 
 
-def get_if_db(institute, org_tup, wf_path):
+def get_if_db(institute, org_dict, wf_path):
     """Builds a dict keyed by years and valued by a dataframe 
     of impact-factor per journal for the Institute.
 
     Args:
         institute (str): Institute's name.
-        org_tup (tup): Contains Institute's parameters.
+        org_dict (tup): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         wf_path (path): Full path to working folder.
     Returns:
         (tup): (impact-factors (dict), available-years of impact-factors \
@@ -79,14 +79,14 @@ def get_if_db(institute, org_tup, wf_path):
         impact-factors).
     """
     ## Setting institute parameters
-    if_db_status = org_tup[5]
+    inst_ifs_status = org_dict['ifs_info']['inst_ifs_status']
 
     # Setting useful aliases
     if_root_folder_alias = bm_pg.ARCHI_IF["root"]
     if_filename_alias = bm_pg.ARCHI_IF["all IF"]
 
     # Setting institute value for IFs file name
-    if if_db_status:
+    if inst_ifs_status:
         if_filename = institute + bm_pg.ARCHI_IF["institute_if_all_years"]
     else:
         if_filename = if_filename_alias
@@ -107,7 +107,7 @@ def get_if_db(institute, org_tup, wf_path):
     return if_dict, if_available_years_list, if_most_recent_year
 
 
-def _clean_if_dict(institute, org_tup, wf_path, add_ifs_col_dic, empty_kws_list):
+def _clean_if_dict(institute, org_dict, wf_path, add_ifs_col_dic, empty_kws_list):
     """Recast the IFs data by checking the names of IFs columns and completing 
     empty values in ISSNs, eISSNs and IFs columns with ad-hoc words.
 
@@ -115,7 +115,8 @@ def _clean_if_dict(institute, org_tup, wf_path, add_ifs_col_dic, empty_kws_list)
 
     Args:
         institute (str): Institute's name.
-        org_tup (tup): Contains Institute's parameters.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         wf_path (path): Full path to working folder.
         add_ifs_col_dic (dict): Useful columns names for the IFs-attribution \
         process as set through the `_set_add_ifs_col_dic` internal function.
@@ -127,7 +128,7 @@ def _clean_if_dict(institute, org_tup, wf_path, add_ifs_col_dic, empty_kws_list)
         of IFs data, the most recent year (4-digits string) of IFs data).
     """
     # Setting institute parameters from args
-    if_db_status = org_tup[5]
+    inst_ifs_status = org_dict['ifs_info']['inst_ifs_status']
 
     # Setting parameters value from args
     col_keys = ['database_if_col', 'issn_col', 'eissn_col']
@@ -135,11 +136,11 @@ def _clean_if_dict(institute, org_tup, wf_path, add_ifs_col_dic, empty_kws_list)
     unknown_kw, not_available_kw = empty_kws_list
 
     # Getting the df of the IFs database
-    ifs_return_tup = get_if_db(institute, org_tup, wf_path)
+    ifs_return_tup = get_if_db(institute, org_dict, wf_path)
     if_dict, if_available_years_list, if_most_recent_year = ifs_return_tup
 
     # Taking care all IF column names in if_dict are set to database_if_col
-    if if_db_status:
+    if inst_ifs_status:
         for year in if_available_years_list:
             year_database_if_col = database_if_col + " " + year
             if_dict[year] = if_dict[year].rename(columns={year_database_if_col: database_if_col})
@@ -395,7 +396,7 @@ def _add_if_cols(corpus_df, if_dicts_list, corpus_year, add_ifs_col_dic, empty_k
     return corpus_df
 
 
-def _build_only_if_doctype_df(org_tup, corpus_df, add_ifs_col_dic):
+def _build_onlyif_doctype_df(org_dict, corpus_df, add_ifs_col_dic):
     """Builds data by keeping only rows which document type has usually 
     an IF then dropping the doc type column.
 
@@ -403,7 +404,8 @@ def _build_only_if_doctype_df(org_tup, corpus_df, add_ifs_col_dic):
     `DOC_TYPE_DICT` global imported from the `bmfunct.pub_globals` module.
 
     Args:
-        org_tup (tup): Contains Institute's parameters.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         corpus_df (dataframe): The corpus data as updated through \
         the `_add_if_cols` internal function.
         add_ifs_col_dic (dict): Useful columns names for the IFs-attribution \
@@ -422,21 +424,20 @@ def _build_only_if_doctype_df(org_tup, corpus_df, add_ifs_col_dic):
     year_pub_if_df = corpus_df[subsetcols].copy()
 
     # Setting global alias
-    doc_type_dict_alias = bm_pg.DOC_TYPE_DICT
+    doctype_dict_alias = bm_pg.DOC_TYPE_DICT
 
     # Setting list of document types to drop (usually no IF attributed)
-    no_if_doctype_keys_list = [x.upper() for x in org_tup[6]]
-    no_if_doctype = list(itt_chain.from_iterable([doc_type_dict_alias[x.lower()]
-                                                  for x in no_if_doctype_keys_list]))
+    noif_doctypes = list(itt_chain.from_iterable([doctype_dict_alias[x.upper().lower()]
+                                                  for x in org_dict['ifs_info']["noif_doctypes"]]))
 
     # Building 'year_article_if_df' by keeping only rows which doc type has usually an IF
     # then dropping the doc type column
-    doctype_to_drop_list = [x.upper() for x in no_if_doctype]
+    doctype_todrop_list = [x.upper() for x in noif_doctypes]
 
     articles_df = pd.DataFrame(columns=subsetcols)
-    for doc_type, doc_type_df in year_pub_if_df.groupby(doctype_col):
-        if doc_type.upper() not in doctype_to_drop_list:
-            articles_df = concat_dfs([articles_df, doc_type_df])
+    for doctype, doctype_df in year_pub_if_df.groupby(doctype_col):
+        if doctype.upper() not in doctype_todrop_list:
+            articles_df = concat_dfs([articles_df, doctype_df])
     articles_df = articles_df.drop(doctype_col, axis=1)
     return articles_df
 
@@ -643,8 +644,7 @@ def add_if(add_if_params_list, paths_list):
     dataframe 'corpus_df' got from a file which full path is 'in_file_path'.
 
     First, useful column names are got through the `set_final_col_names` 
-    and `set_if_col_names` functions imported from the `bmfuncts.rename_cols` 
-    module. 
+    function imported from the `bmfuncts.rename_cols` module. 
     The two added columns are named through 'corpus_year_if_col' 
     and 'most_recent_year_if_col'. 
     The impact factors are got using `get_if_db` function that returns 
@@ -662,8 +662,9 @@ def add_if(add_if_params_list, paths_list):
 
     Args:
         add_if_params_list (list): The list composed of the 4 digits year of the corpus (str), \
-        of the Institute's name (str), of the org_tup (tup) that contains parameters of \
-        the Institute's organization and of the full path to working folder (path).
+        of the Institute's name (str), of the organization structure (dict) of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module \
+        and of the full path to working folder (path).
         paths_list (list): The list composed of the full path to get the corpus data, \
         the full path to save the corpus data with the impact-factors information added, \
         the full path to save the missing ISSNs information and \
@@ -672,13 +673,13 @@ def add_if(add_if_params_list, paths_list):
         (bool):  Completion status of the impact-factors data (True if complete).
     """
     # Setting parameters values from fct_params_list
-    corpus_year, institute, org_tup, wf_path = add_if_params_list
+    corpus_year, institute, org_dict, wf_path = add_if_params_list
 
     # Setting parameters from args
     in_file_path = paths_list[0]
 
     # Setting useful column names
-    add_ifs_col_tup = _set_add_ifs_col_dic(institute, org_tup, corpus_year)
+    add_ifs_col_tup = _set_add_ifs_col_dic(institute, org_dict, corpus_year)
     add_ifs_col_dic = add_ifs_col_tup[0]
 
     # Setting col names from args
@@ -690,7 +691,7 @@ def add_if(add_if_params_list, paths_list):
     empty_kws_list = [bm_pg.UNKNOWN, bm_pg.NOT_AVAILABLE]
 
     # Cleaning IFs data
-    return_tup = _clean_if_dict(institute, org_tup, wf_path, add_ifs_col_dic,
+    return_tup = _clean_if_dict(institute, org_dict, wf_path, add_ifs_col_dic,
                                 empty_kws_list)
     if_dict, _, if_most_recent_year = return_tup
     add_ifs_col_dic['most_recent_year_if_col'] = (f"{current_if_col}, "
@@ -713,9 +714,9 @@ def add_if(add_if_params_list, paths_list):
     # Sorting 'corpus_df' pub_id values
     corpus_df = corpus_df.sort_values(by=[pub_id_col])
 
-    # Building 'year_article_if_df' by keeping only rows which doc type has usually an IF
-    # then dropping the doc type column
-    year_article_if_df = _build_only_if_doctype_df(org_tup, corpus_df, add_ifs_col_dic)
+    # Building 'year_article_if_df' by keeping only rows which doctype has usually an IF
+    # then dropping the doctype column
+    year_article_if_df = _build_onlyif_doctype_df(org_dict, corpus_df, add_ifs_col_dic)
 
     # Building 'year_if_df' by keeping one row for each issn
     # adding a column with number of related articles

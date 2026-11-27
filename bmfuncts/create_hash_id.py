@@ -16,7 +16,7 @@ from bmfuncts.useful_functs import concat_dfs
 from bmfuncts.useful_functs import reorder_df
 
 
-def _set_hash_id_cols_dic(institute, org_tup):
+def _set_hash_id_cols_dic(institute, org_dict):
     """Builds a dict setting selected columns names for the process 
     of building hash IDs.
 
@@ -25,11 +25,12 @@ def _set_hash_id_cols_dic(institute, org_tup):
 
     Args:
         institute (str): Institute name.
-        org_tup (tup): Contains parameters of Institute organization.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
         (dict): The built dict.
     """
-    col_rename_tup = build_col_conversion_dic(institute, org_tup)
+    col_rename_tup = build_col_conversion_dic(institute, org_dict)
     merge_col_rename_dic = col_rename_tup[1]
 
     hash_id_cols_dic = {'pub_id_col'    : merge_col_rename_dic[bm_pg.COL_NAMES["pub_id"]],
@@ -44,8 +45,7 @@ def _set_hash_id_cols_dic(institute, org_tup):
 
 
 def _my_hash(text:str):
-    """Builds hash given the string 'text' 
-    with a fixed prime numbers to mix up the bits.
+    """Builds hash given the string 'text' with a fixed prime numbers to mix up the bits.
 
     Args:
         text (str): The text for which the Hash ID is built.
@@ -114,7 +114,7 @@ def _clean_hash_id_df(dfs_tup, cols_tup):
     return new_merge_df, new_orphan_df, new_hash_id_df
 
 
-def create_hash_id(institute, org_tup, merge_df, orphan_df):
+def create_hash_id(institute, org_dict, merge_df, orphan_df):
     """Creates the data of hash ID per publication's ID.
 
     The content of these columns is as follows:
@@ -127,7 +127,8 @@ def create_hash_id(institute, org_tup, merge_df, orphan_df):
 
     Args:
         institute (str): Institute name.
-        org_tup (tup): Contains Institute parameters.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         merge_df (dataframe): The data of the publications list with one row per author \
         with attributes as Institute employee.
         orphan_df (dataframe): The data of the publications list with one row per author \
@@ -137,7 +138,7 @@ def create_hash_id(institute, org_tup, merge_df, orphan_df):
         of the built hash IDs data (dataframe) and of the number (int) of the created hash IDs.
     """
     # Setting useful col names
-    hash_id_cols_dic = _set_hash_id_cols_dic(institute, org_tup)
+    hash_id_cols_dic = _set_hash_id_cols_dic(institute, org_dict)
     col_keys = ['pub_id_col', 'year_col', 'first_auth_col', 'title_col',
                 'issn_col', 'doi_col', 'hash_id_col']
     (pub_id_col, year_col, first_auth_col, title_col,

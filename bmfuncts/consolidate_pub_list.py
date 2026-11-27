@@ -32,7 +32,7 @@ from bmfuncts.useful_functs import print_step_text
 from bmfuncts.useful_functs import reorder_df
 
 
-def _set_pub_list_cols_dic(institute, org_tup):
+def _set_pub_list_cols_dic(institute, org_dict):
     """Builds a dict setting selected columns names for the process 
     of building consolidated publications list.
 
@@ -41,11 +41,12 @@ def _set_pub_list_cols_dic(institute, org_tup):
 
     Args:
         institute (str): Institute's name.
-        org_tup (tup): Contains parameters of Institute's organization.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
         (dict): The built dict.
     """
-    final_col_dic, _ = set_final_col_names(institute, org_tup)
+    final_col_dic, _ = set_final_col_names(institute, org_dict)
 
     pub_list_cols_dic = {'pub_id_col'   : final_col_dic['pub_id'],
                          'doc_type_col' : final_col_dic['doc_type'],
@@ -164,7 +165,8 @@ def split_pub_list_by_doc_type(selected_params_list, pub_list_cols_dic=None):
 
     Args:
         selected_params_list (list):  The list composed of the Institute's name (str), \
-        of the org_tup (tup) that contains parameters of Institute's organization, \
+        of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module, \
         of the full path to working folder (path) and of the 4 digits year of \
         the corpus (str).
         pub_list_cols_dic (dict): Optional dict giving col names \
@@ -174,14 +176,14 @@ def split_pub_list_by_doc_type(selected_params_list, pub_list_cols_dic=None):
         consolidated publications number (int)).
     """
     # Setting parameters values from 'selected_params_list'
-    corpus_year, institute, org_tup, wf_path = selected_params_list
+    corpus_year, institute, org_dict, wf_path = selected_params_list
 
     # Setting useful parameters for use of 'format_page' function
     common_df_title = 'pub_list'
 
     # Setting useful column names
     if not pub_list_cols_dic:
-        pub_list_cols_dic = _set_pub_list_cols_dic(institute, org_tup)
+        pub_list_cols_dic = _set_pub_list_cols_dic(institute, org_dict)
     pub_id_col = pub_list_cols_dic['pub_id_col']
     doc_type_col = pub_list_cols_dic['doc_type_col']
 
@@ -275,7 +277,7 @@ def build_final_pub_list(conso_params_list):
     the concatenation of the dataframes got from the files of \
     OTPs attribution to publications of each of the Institute \
     departments and the set OTPs are saved through the `save_otps` \
-    function imported from the `bmfuncts.use_otps` module. 
+    function imported from the `bmfuncts.use_otps` module.
     2. The publications attributed with 'INVALIDE' OTP value, \
     (imported from `bmfuncts.institute_globals` module) are dropped \
     in the 'consolidate_pub_list_df' dataframe and kept in \
@@ -301,7 +303,8 @@ def build_final_pub_list(conso_params_list):
     Args:
         conso_params_list (list): The list composed of the 4 digits year \
         of the corpus (str), of the print parameters (list), of the Institute's name (str), \
-        of the org_tup (tup) that contains parameters of Institute's organization, \
+        of the organization structure (dict) of the Institute \
+        as set through the `set_org_params` function of the `bmfuncts.config_utils` module, \
         of the full path to working folder (path), and of the data combination \
         type of corpuses databases (str).
     Returns :
@@ -310,10 +313,10 @@ def build_final_pub_list(conso_params_list):
         final list, completion status of the impact-factors database).
     """
     # Setting parameters values from params_list
-    corpus_year, print_params, institute, org_tup, wf_path, datatype = conso_params_list
+    corpus_year, print_params, institute, org_dict, wf_path, datatype = conso_params_list
 
     # Setting useful column names
-    pub_list_cols_dic = _set_pub_list_cols_dic(institute, org_tup)
+    pub_list_cols_dic = _set_pub_list_cols_dic(institute, org_dict)
     col_keys = ['pub_id_col', 'otps_list_col', 'otp_col' ]
     pub_id_col, otps_list_col, otp_col = [pub_list_cols_dic[key] for key in col_keys]
 
@@ -323,7 +326,7 @@ def build_final_pub_list(conso_params_list):
      missing_issn_path, missing_if_path) = paths_list
 
     # Saving the OTPs set by user
-    otps_params_list = [corpus_year, print_params, institute, org_tup, wf_path]
+    otps_params_list = [corpus_year, print_params, institute, org_dict, wf_path]
     consolidate_pub_list_df = save_otps(otps_params_list)
 
     print_step_text("\nCleaning publications list...", print_params)
@@ -362,7 +365,7 @@ def build_final_pub_list(conso_params_list):
 
     # Adding Impact Factors and saving new consolidate_pub_list_df
     # this also for saving results files to complete IFs database
-    ifs_params_list = [corpus_year, institute, org_tup, wf_path]
+    ifs_params_list = [corpus_year, institute, org_dict, wf_path]
     add_if_paths_list = [pub_list_file_path, pub_list_file_path,
                          missing_issn_path, missing_if_path]
     if_database_complete = add_if(ifs_params_list, add_if_paths_list)
@@ -383,7 +386,7 @@ def build_final_pub_list(conso_params_list):
     keys_list = ["pub_lists", "hash_ids", "merge", "homonyms"]
     for key in keys_list:
         results_to_save_dict[key] = True
-    save_params_list = [corpus_year, institute, org_tup, wf_path, datatype]
+    save_params_list = [corpus_year, institute, org_dict, wf_path, datatype]
     save_final_results(save_params_list, results_to_save_dict)
 
     print_step_text(f"{bm_pg.TAB}- Consolidated publications lists saved as final results", print_params)

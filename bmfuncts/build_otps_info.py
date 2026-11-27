@@ -366,8 +366,8 @@ def _set_build_otps_cols(otps_cols):
     of building OTPs information.
 
     Args:
-        otps_cols (list):  The list of columns names of OTPs data \
-        as given by the parameters tuple of Institute's organization.
+        otps_cols (list): The list of columns names of OTPs data \
+        as a parameter of the Institute's organization.
     Returns:
         (dict): The built dict.
     """
@@ -379,12 +379,13 @@ def _set_build_otps_cols(otps_cols):
     return build_otps_cols_dic
 
 
-def _read_otps_data(org_tup, wf_root_path, unknown_kw):
+def _read_otps_data(org_dict, wf_root_path, unknown_kw):
     """Reads the file of data of OTPs using the parameters 
     of the Institute's organization.
 
     Args:
-        org_tup (tuple): Contains parameters of Institute's organization.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
         wf_root_path (path): The full path to the root folder \
         of the working folder where the OTPs data should be available.
         unknown_kw (str): The word for replacing NaN values \
@@ -395,21 +396,21 @@ def _read_otps_data(org_tup, wf_root_path, unknown_kw):
         internal function).
     """
     # Setting useful Institute's config-parameters for OTPs
-    otps_data_file, otps_sheet, otps_header, otps_cols = org_tup[12:16]
+    lab_otps_dict = org_dict['otps_info']['lab_level_info']
 
     # Building the dict giving the columns names of the OTPs data
-    build_otps_cols_dic = _set_build_otps_cols(otps_cols)
+    build_otps_cols_dic = _set_build_otps_cols(lab_otps_dict['otps_cols'])
 
     # Setting useful aliases for OTPs source file
     config_root_alias = bm_eg.EMPLOYEES_ARCHI["root"]
 
     # Setting useful paths for OTPs source file
     config_root_path = wf_root_path / Path(config_root_alias)
-    otps_data_path = config_root_path / Path(otps_data_file)
+    otps_data_path = config_root_path / Path(lab_otps_dict['otps_file'])
 
     # Getting the OTPs infos from OTPs source file
-    otps_data_df = pd.read_excel(otps_data_path, sheet_name=otps_sheet,
-                                 header=otps_header, usecols=otps_cols)
+    otps_data_df = pd.read_excel(otps_data_path, sheet_name=lab_otps_dict['otps_sheet'],
+                                 header=lab_otps_dict['otps_header'], usecols=lab_otps_dict['otps_cols'])
     otps_data_df = otps_data_df.fillna(unknown_kw)
 
     return otps_data_df, build_otps_cols_dic
@@ -432,15 +433,15 @@ def set_lab_otps(otp_params):
     and `_build_dept_otps_dict`.
 
     Args:
-        otp_params (list): The list composed of the print parameters (list), \
-        of the Institute's name (str), of the org_tup (tup) that contains parameters \
-        of Institute's organization and of the full path to working folder (path).
+        otp_params (list): The list composed of the print parameters (list), of the Institute's name (str), \
+        of the organization structure (dict) of the Institute as set through the `set_org_params` function \
+        of the `bmfuncts.config_utils` module and of the full path to working folder (path).
     Returns:
         (dict): OTPs hierarchical dict keyed by departments \
         and valued by dicts keyed by labs and valued by OTPs lists.
     """
     # Setting params values from otp_params
-    print_params, institute, org_tup, wf_path = otp_params
+    print_params, institute, org_dict, wf_path = otp_params
 
     txt_len = print_temp_text(f"{bm_pg.TAB}- Building OTPs information for the attribution per lab...",
                               txt_end=True)
@@ -454,8 +455,7 @@ def set_lab_otps(otp_params):
     institute_dir = _set_dir(institute.upper())
 
     # Getting the OTPs infos from OTPs source file
-    otps_data_df, build_otps_cols_dic = _read_otps_data(org_tup, wf_root_path,
-                                                       bm_pg.UNKNOWN)
+    otps_data_df, build_otps_cols_dic = _read_otps_data(org_dict, wf_root_path, bm_pg.UNKNOWN)
 
     # Setting useful col names
     otps_dept_col = build_otps_cols_dic['otps_dept_col']

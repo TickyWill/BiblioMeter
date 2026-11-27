@@ -211,8 +211,8 @@ def _build_db_id_corrected_addr_hist(db_id, dfs_list, cols_lists, merge_cols_ren
     # Mapping the history of corrected addresses to the authors IDs
     # while keeping the addresses IDs of the parsing results to be corrected
     db_id_addresses_to_correct_df = init_addresses_to_correct_df[init_addresses_to_correct_df[db_id_col]==db_id]
-    new_corrected_db_id_df = corrected_db_id_df.merge(db_id_addresses_to_correct_df, how='inner',
-                                                      on=merge_on_cols, validate="m:m")
+    new_corrected_db_id_df =  db_id_addresses_to_correct_df.merge(corrected_db_id_df, how='inner',
+                                                                  on=merge_on_cols, validate="m:m")
     new_corrected_db_id_df = new_corrected_db_id_df.drop(columns=merge_cols_to_drop)
     new_corrected_db_id_df = new_corrected_db_id_df.rename(columns=merge_cols_rename_dic)
     new_corrected_db_id_df = new_corrected_db_id_df[addresses_to_correct_cols]

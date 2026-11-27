@@ -456,7 +456,7 @@ def _clean_journals_data(if_db_dict, journal_cols_list):
         if_db_dict (dict): IFs data per journals keyed by years (str) and valued \
         by data of IFs per journal (dataframe).
         journal_cols_list (list): [Column name of journal name (str), \
-        Column name of journal ISSN (str), Column name of journal e-ISSN (str)]. 
+        Column name of journal ISSN (str), Column name of journal e-ISSN (str)].
     Returns:
         (dataframe): The data unique per journal and ISSN.
     """
@@ -514,7 +514,7 @@ def _clean_and_save_if_db(inst_all_if_path, journal_cols_list):
     Args:
         inst_all_if_path (path): Full path to the IFs data per journals.
         journal_cols_list (list): [Column name of journal name (str), \
-        Column name of journal ISSN (str), Column name of journal e-ISSN (str)]. 
+        Column name of journal ISSN (str), Column name of journal e-ISSN (str)].
     """
     journal_col, issn_col, eissn_col = journal_cols_list
 
@@ -566,8 +566,9 @@ def update_inst_if_database(update_db_params_list, progress_callback=None):
 
     Args:
         update_db_params_list (list): The list composed of Institute's name (str), \
-        the tuple that contains Institute's parameters (tup), the full path to the \
-        working folder (path) and the list of years (4-digits strings) of available corpuses. 
+        of the organization structure (dict) of the Institute as set through the `set_org_params` \
+        function of the `bmfuncts.config_utils` module, of the full path to the \
+        working folder (path) and of the list of years (4-digits strings) of available corpuses.
         progress_callback (function): Function for updating ProgressBar \
         tkinter widget status (default = None).
     Returns:
@@ -575,11 +576,11 @@ def update_inst_if_database(update_db_params_list, progress_callback=None):
         of the IFs data per journals (str), List of IFs-database years (4-digits strings)).
     """
     # Setting parameters values from 'update_db_params_list'
-    institute, org_tup, wf_path, print_params, corpus_years_list = update_db_params_list
+    institute, org_dict, wf_path, print_params, corpus_years_list = update_db_params_list
     print_step_text("\nUpdating IFs data per journals...", print_params)
 
     # Setting useful columns names
-    final_col_dic, _ = set_final_col_names(institute, org_tup)
+    final_col_dic, _ = set_final_col_names(institute, org_dict)
     journal_cols_list = [final_col_dic['journal'], final_col_dic['issn'],
                          bm_pg.COL_NAMES_ADD['e-ISSN']]
 

@@ -44,8 +44,8 @@ def _set_if_files_params(master):
     inst_if_file_name_alias = bm_pg.ARCHI_IF["institute_if_all_years"]
 
     if_file_name = if_file_name_alias
-    if_db_status = master.org_tup[5]
-    if if_db_status:
+    inst_ifs_status = master.org_dict['ifs_info']['inst_ifs_status']
+    if inst_ifs_status:
         if_file_name = master.institute + inst_if_file_name_alias
 
     # Setting useful paths
@@ -101,7 +101,7 @@ def _launch_update_if_db(self, master, progress_callback):
             print_step_text(f"{bm_pg.TAB}- Confirmed update try", master.print_params)
             progress_callback(15)
             # Mise à jour de la base de données des IFs
-            update_db_params_list = [master.institute, master.org_tup, master.wf_path,
+            update_db_params_list = [master.institute, master.org_dict, master.wf_path,
                                      master.print_params, master.years_list]
             if_years_list = update_inst_if_database(update_db_params_list,
                                                        progress_callback)
@@ -241,14 +241,14 @@ def _update_year_pub_if(master, corpus_year, names_tup, progress_params):
         # Updating Impact Factors and saving new consolidated list of publications
         # this also for saving results files to complete IFs data per journals
         paths_list = [pub_list_file_path, pub_list_file_path, missing_issn_path, missing_if_path]
-        ifs_params_list = [corpus_year, master.institute, master.org_tup, master.wf_path]
+        ifs_params_list = [corpus_year, master.institute, master.org_dict, master.wf_path]
         if_database_complete = add_if(ifs_params_list, paths_list)
 
         # Splitting saved file by documents types (ARTICLES, BOOKS and PROCEEDINGS)
         split_pub_list_by_doc_type(ifs_params_list)
 
         # Saving pub list as final result
-        save_params_list = [corpus_year, master.institute, master.org_tup, master.wf_path,
+        save_params_list = [corpus_year, master.institute, master.org_dict, master.wf_path,
                             master.datatype]
         status_values = len(bm_pg.RESULTS_TO_SAVE) * [False]
         results_to_save_dict = dict(zip(bm_pg.RESULTS_TO_SAVE, status_values))

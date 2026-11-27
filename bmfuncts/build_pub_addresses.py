@@ -23,7 +23,7 @@ from bmfuncts.useful_functs import set_year_pub_id
 from bmfuncts.useful_functs import print_step_text
 
 
-def _set_pub_addresses_cols_dic(institute, org_tup):
+def _set_pub_addresses_cols_dic(institute, org_dict):
     """Builds a dict setting selected columns names for the process 
     of building addresses data per publication.
 
@@ -32,11 +32,12 @@ def _set_pub_addresses_cols_dic(institute, org_tup):
 
     Args:
         institute (str): Institute's name.
-        org_tup (tup): Contains parameters of Institute's organization.
+        org_dict (dict): The organization structure of the Institute as set \
+        through the `set_org_params` function of the `bmfuncts.config_utils` module.
     Returns:
         (dict): The built dict.
     """
-    _, merge_col_rename_dic, _ = build_col_conversion_dic(institute, org_tup)
+    _, merge_col_rename_dic, _ = build_col_conversion_dic(institute, org_dict)
 
     pub_addresses_cols_dic = {'bp_pub_id_col'    : bm_pg.COL_NAMES['address'][0],
                               'bp_address_id_col': bm_pg.COL_NAMES['address'][1],
@@ -634,7 +635,8 @@ def build_institute_addresses_data(institute_addr_params, progress_params=None, 
     Args:
         institute_addr_params (list): Composed of the 4 digits year of the corpus (str), \
         of the print parameters (list), of the Institute's name (str), \
-        of the org_tup (tup) that contains parameters of Institute's organization, \
+        of the organization structure (dict) of the Institute as set through the `set_org_params` \
+        function of the `bmfuncts.config_utils` module, \
         of the full path to the working folder, of the data (dict) giving the name of \
         the parsing file for each parsed item and of full path to the folder \
         where final results are saved.
@@ -646,13 +648,13 @@ def build_institute_addresses_data(institute_addr_params, progress_params=None, 
         (dataframe): The built data.
     """
     # Setting parameters values from "addresses_params"
-    (corpus_year, print_params, institute, org_tup, wf_path, parsing_filenames_dict,
+    (corpus_year, print_params, institute, org_dict, wf_path, parsing_filenames_dict,
      final_results_path) = institute_addr_params
 
     print_step_text(f"{bm_pg.TAB}- Building data of all addresses of Institute's publications...", print_params)
 
     # Setting dict giving column names
-    pub_addresses_cols_dic = _set_pub_addresses_cols_dic(institute, org_tup)
+    pub_addresses_cols_dic = _set_pub_addresses_cols_dic(institute, org_dict)
 
     # Setting parameters from optional args
     progress_callback, init_progress, final_progress = [None] * 3
