@@ -321,8 +321,9 @@ def _launch_dedup(master, corpus_year, progress_callback):
     dedup_status_tup = _get_dedup_data_status(master, corpus_year)
     wos_parse_status, scopus_parse_status, dedup_parse_status = dedup_status_tup
 
-    dedup_params_list = [corpus_year, master.print_params, master.institute, master.org_tup, master.wf_path,
-                         master.datatype, master.dedup_affil_params_dic, master.parsing_filenames_dict]
+    dedup_params_list = [corpus_year, master.print_params, master.institute, master.org_dict, master.wf_path,
+                         master.datatype, master.parse_affil_params_dic, master.dedup_affil_params_dic,
+                         master.parsing_filenames_dict]
     progress_callback(10)
 
     # Asking for confirmation of corpus year to concatenate and deduplicate
